@@ -41,12 +41,22 @@ The replay never calls a model. Matching is local (OpenCV), the control flow is 
 
 Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢` — query an AI site by name plus a variable — plus a visual step-card studio at `http://127.0.0.1:8765` for recording and editing. These JSONs are **not bundled in this repo** (they embed personal screen coordinates); to author your own, start from the minimal runnable example in [`references/action-schema.md`](references/action-schema.md). Any desktop app can be captured the same way.
 
+### Platform support
+
+| OS | Engine form | Notes |
+|---|---|---|
+| macOS | Python engine directory (needs `python3` 3.10+) | default install `~/0-Tokens-Mac-Hermes` — the `Hermes` in the name is historical; the engine is agent-agnostic |
+| Windows | `0-Tokens.exe` Portable (no Python needed) | can also run from a Python engine directory via `ZERO_TOKENS_DIR` |
+
 ### Install
 
 1. Copy this repository's contents into your AI agent's skills directory as `0-tokens/` (Hermes: `~/.hermes/skills/`, Claude Code: `~/.claude/skills/`, others follow their own convention), so `SKILL.md` lands at `<skills-dir>/0-tokens/SKILL.md`.
 2. **This repo is the skill layer only.** The 0-tokens engine — the local app providing `vision_engine.py`, `record_actions.py`, `workflow_mcp_server.py`, and the Studio UI — is a separate install and is **not bundled here**; its download (GitHub Release / standalone repo, carrying the Windows `0-Tokens.exe` Portable) will be linked in this spot once published.
 3. Either mount the MCP server (`references/mcp-config-mac.yaml` on macOS, `references/mcp-config.yaml` on Windows) or use the CLI directly: `bash scripts/run_0tokens.sh --list`.
 4. On macOS, grant **Accessibility** and **Screen Recording** to your terminal / agent. Windows needs no special permission.
+5. **Verify**: run `bash scripts/run_0tokens.sh --list` (Windows: `.\scripts\run_0tokens.ps1 -List`) — expect a `{"workflows": ...}` JSON. If it errors, set `ZERO_TOKENS_DIR` (engine directory, both OSes) or `ZERO_TOKENS_EXE` (Windows engine EXE) as the script suggests.
+
+> Engine-level troubleshooting (pynput guards, template shadowing, installer nesting, reinstall/migration): [references/troubleshooting.md](references/troubleshooting.md).
 
 ### Principles
 
@@ -83,12 +93,22 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 
 在作者环境中录制的示范工作流：`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`——按名字加一个变量查询 AI 网站——以及 `http://127.0.0.1:8765` 的可视步卡工作室用于录制和编辑。这些 JSON **不随本仓库附带**（内嵌个人屏幕坐标）；要写自己的工作流，从 [`references/action-schema.md`](references/action-schema.md) 里的最小可跑示例起步。任何桌面应用都能用同样方式捕获。
 
+### 平台支持
+
+| 操作系统 | 引擎形态 | 说明 |
+|---|---|---|
+| macOS | Python 引擎目录（需 `python3` 3.10+） | 预设安装于 `~/0-Tokens-Mac-Hermes`——目录名里的 `Hermes` 是历史命名，引擎本身不绑 agent |
+| Windows | `0-Tokens.exe` Portable（无需 Python） | 也可经 `ZERO_TOKENS_DIR` 用 Python 引擎目录运行 |
+
 ### 安装
 
 1. 把本仓库内容拷进你的 AI agent 的 skills 目录、命名为 `0-tokens/`（Hermes：`~/.hermes/skills/`、Claude Code：`~/.claude/skills/`、其他 agent 依各自惯例），让 `SKILL.md` 落在 `<skills-dir>/0-tokens/SKILL.md`。
 2. **本仓库只是 skill 层。** 0-tokens 引擎——提供 `vision_engine.py`、`record_actions.py`、`workflow_mcp_server.py` 和 Studio UI 的本地应用——需要另外安装，**不随本仓库附带**；其下载（GitHub Release / 独立仓库，将附带 Windows 的 `0-Tokens.exe` Portable 版）发布后会在本处附上链接。
 3. 要么挂载 MCP server（macOS 用 `references/mcp-config-mac.yaml`、Windows 用 `references/mcp-config.yaml`），要么直接用 CLI：`bash scripts/run_0tokens.sh --list`。
 4. macOS 上给终端 / agent 授予**辅助使用**和**屏幕录制**权限。Windows 无需特殊权限。
+5. **自检**：运行 `bash scripts/run_0tokens.sh --list`（Windows：`.\scripts\run_0tokens.ps1 -List`）——预期输出 `{"workflows": ...}` JSON。若报错，按脚本提示设置 `ZERO_TOKENS_DIR`（引擎目录，两平台通用）或 `ZERO_TOKENS_EXE`（Windows 引擎 EXE）。
+
+> 引擎层疑难排解（pynput 守卫、模板遮蔽、安装器嵌套、重装迁移）：[references/troubleshooting.md](references/troubleshooting.md)。
 
 ### 原则
 
@@ -125,12 +145,22 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 
 在作者環境中錄製的示範工作流：`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`——按名字加一個變數查詢 AI 網站——以及 `http://127.0.0.1:8765` 的視覺步卡工作室用於錄製和編輯。這些 JSON **不隨本倉庫附帶**（內嵌個人螢幕座標）；要寫自己的工作流，從 [`references/action-schema.md`](references/action-schema.md) 裡的最小可跑範例起步。任何桌面應用都能用同樣方式擷取。
 
+### 平台支援
+
+| 作業系統 | 引擎形態 | 說明 |
+|---|---|---|
+| macOS | Python 引擎目錄（需 `python3` 3.10+） | 預設安裝於 `~/0-Tokens-Mac-Hermes`——目錄名裡的 `Hermes` 是歷史命名，引擎本身不綁 agent |
+| Windows | `0-Tokens.exe` Portable（無需 Python） | 也可經 `ZERO_TOKENS_DIR` 用 Python 引擎目錄執行 |
+
 ### 安裝
 
 1. 把本倉庫內容拷進你的 AI agent 的 skills 目錄、命名為 `0-tokens/`（Hermes：`~/.hermes/skills/`、Claude Code：`~/.claude/skills/`、其他 agent 依各自慣例），讓 `SKILL.md` 落在 `<skills-dir>/0-tokens/SKILL.md`。
 2. **本倉庫只是 skill 層。** 0-tokens 引擎——提供 `vision_engine.py`、`record_actions.py`、`workflow_mcp_server.py` 和 Studio UI 的本機應用——需要另外安裝，**不隨本倉庫附帶**；其下載（GitHub Release / 獨立倉庫，將附帶 Windows 的 `0-Tokens.exe` Portable 版）發布後會在本處附上連結。
 3. 要麼掛載 MCP server（macOS 用 `references/mcp-config-mac.yaml`、Windows 用 `references/mcp-config.yaml`），要麼直接用 CLI：`bash scripts/run_0tokens.sh --list`。
 4. macOS 上給終端機 / agent 授予**輔助使用**和**螢幕錄製**權限。Windows 無需特殊權限。
+5. **自檢**：執行 `bash scripts/run_0tokens.sh --list`（Windows：`.\scripts\run_0tokens.ps1 -List`）——預期輸出 `{"workflows": ...}` JSON。若報錯，按腳本提示設定 `ZERO_TOKENS_DIR`（引擎目錄，兩平台通用）或 `ZERO_TOKENS_EXE`（Windows 引擎 EXE）。
+
+> 引擎層疑難排解（pynput 守衛、模板遮蔽、安裝器嵌套、重灌遷移）：[references/troubleshooting.md](references/troubleshooting.md)。
 
 ### 原則
 

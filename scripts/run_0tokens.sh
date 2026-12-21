@@ -55,10 +55,12 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --workflow|-w)
+      [[ $# -ge 2 ]] || { echo "Error: --workflow needs a value. Usage: $0 --workflow '<name>' [--var 'key=val']" >&2; exit 1; }
       WORKFLOW="$2"
       shift 2
       ;;
     --var|-v)
+      [[ $# -ge 2 ]] || { echo "Error: --var needs a key=value pair. Example: --var \"query=hello\"" >&2; exit 1; }
       VARS+=("--var" "$2")
       shift 2
       ;;
