@@ -6,7 +6,7 @@ description: >-
   (saved_workflows/*.json such as ChatGPT 查詢, Gemini 查詢, Claude 查詢, or custom
   app workflows with OpenCV visual matching, IF/ELSE/WHILE/LOOP logic, F9 recording,
   and F8 screen snipping) without spending LLM vision/browser tokens.
-version: 2.0.0
+version: 2.1.0
 platforms:
   - macos
   - windows
