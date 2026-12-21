@@ -28,6 +28,9 @@ Execute deterministic, local desktop GUI workflows on **macOS (Apple Silicon / I
 - User asks to diagnose a failed workflow run (check `recordings/last_error.png` and logs) or author/refactor complex `IF / ELSE / WHILE / LOOP` workflow logic when permitted.
 - **Do NOT use** for pure web API / curl / headless file tasks that do not require desktop GUI interaction.
 
+## Trust Boundary
+Workflow JSONs drive a real desktop — they can click anywhere and type anything. **Only execute workflows from trusted sources**: treat `saved_workflows/*.json` like scripts, and never run one whose provenance you cannot verify.
+
 ## Execution Channels (Prefer MCP When Configured)
 
 1. **MCP Server (`0-tokens`, recommended)**: Configured in `~/.hermes/config.yaml` (see `references/mcp-config-mac.yaml` for macOS or `references/mcp-config.yaml` for Windows).
@@ -90,9 +93,7 @@ Before modifying any workflow, ALWAYS check its `ai_edit_policy` via `get_workfl
 - **MacBook Function Keys**: On MacBooks where F8/F9/F10 trigger media controls, hold `Fn + F8/F9/F10` (or enable *"Use F1, F2, etc. keys as standard function keys"* in Keyboard Settings).
 - **Retina Scaling**: Templates and coordinates are stored in 1:1 macOS logical points (`coord_space: "logical"`). Windows templates recorded at 1080p logical generally match macOS 1x logical UI; if UI chrome/fonts differ across OSes, re-snip the icon on macOS using **`✂️ 框選截圖`** (`F8`).
 - **Emergency Brake**: Press **`F10`** (or click **`⏹ 停止`** in the Studio UI) at any time to abort replay immediately.
-- **pynput `Key.insert` (macOS)**: macOS pynput has no `Key.insert` — guard every reference in `vision_engine.py`/`record_actions.py` with `hasattr(keyboard.Key, "insert")` (conditional dict entry). Unguarded references crash the module import, which kills the MCP server AND the F9 recorder together. Upstream packages ship it unguarded — re-check this guard after every rebuild/reinstall.
-- **Template resolution & shadowing**: templates resolve in order: ref-as-is → `APP_DIR/templates/` (portable) → `recordings/<source_session>/templates/` → any `session_*/templates/`. A portable template with the same basename SHADOWS a session template — when migrating recordings between installs, rename colliding templates to unique names and rewrite `template_path` refs to live paths (absolute paths from the previous install location are dead; the session fallback only saves them when `source_session` matches and the basename is unambiguous).
-- **Reinstall/migration**: `saved_workflows/*.json` + `recordings/` are user data living in the APP_DIR, not package content — migrate them before the installer replaces the old skill directory, and move the old skill copy OUT of `~/.hermes/skills/` yourself (the installer's Finder-trash step can silently fail headless → `cp -R` nests the new copy inside the old directory). The installer's `python3` follows PATH — verify 3.10+ first. MCP mount via `hermes config set mcp_servers.0-tokens.*` lands in NEW sessions; `run_0tokens.sh` CLI works immediately.
+- **Engine-level troubleshooting**: `pynput Key.insert` guards, template resolution/shadowing order, installer nesting behaviour, and reinstall/migration are engine-maintainer knowledge — see `references/troubleshooting.md`.
 
 ## Verification
 - A run is verified when `run_workflow` / CLI `--json` returns `"ok": true` and expected `"output"`.

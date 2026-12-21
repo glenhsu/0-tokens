@@ -1,6 +1,12 @@
 ﻿<#
 .SYNOPSIS
   Hermes Agent terminal helper for 0 Tokens desktop workflows (Windows).
+.NOTES
+  Engine discovery (first match wins):
+    1. $env:ZERO_TOKENS_EXE — set this to your engine EXE (recommended)
+    2. %USERPROFILE%\Desktop\0-Tokens-Portable\0-Tokens.exe — default install location
+    3. ..\..\..\0-Tokens-Portable\0-Tokens.exe relative to this script (skill installed inside the engine tree)
+  If none is found, the script errors out instead of guessing.
 .EXAMPLE
   .\run_0tokens.ps1 -List
   .\run_0tokens.ps1 -Workflow "Gemini 查詢" -Vars @("query=今天台北天氣")
@@ -29,20 +35,19 @@ function Resolve-ZeroTokensExe {
 }
 
 $exe = Resolve-ZeroTokensExe
-$devDir = Join-Path $env:USERPROFILE ".gemini\antigravity\scratch\oculix-recorder"
+if (-not $exe) {
+    Write-Error "0-Tokens engine not found. Set the ZERO_TOKENS_EXE environment variable to the engine executable (e.g. C:\Users\<YOUR_USER>\Desktop\0-Tokens-Portable\0-Tokens.exe), or install the engine first."
+    exit 1
+}
 
 if ($Studio) {
-    if ($exe) {
-        Start-Process -FilePath $exe
-    } else {
-        Start-Process -FilePath "python" -ArgumentList @((Join-Path $devDir "app.py"))
-    }
+    Start-Process -FilePath $exe
     Write-Output '{"ok": true, "message": "0 Tokens Studio launched"}'
     exit 0
 }
 
 if ($List) {
-    $wfDir = if ($exe) { Join-Path (Split-Path $exe -Parent) "saved_workflows" } else { Join-Path $devDir "saved_workflows" }
+    $wfDir = Join-Path (Split-Path $exe -Parent) "saved_workflows"
     $items = @()
     if (Test-Path -LiteralPath $wfDir -PathType Container) {
         Get-ChildItem -LiteralPath $wfDir -Filter "*.json" | Sort-Object Name | ForEach-Object {
@@ -70,23 +75,12 @@ if (-not $Workflow) {
     exit 1
 }
 
-$cliArgs = @()
-if ($exe) {
-    $cliArgs += "--replay"
-    $cliArgs += $Workflow
-} else {
-    $cliArgs += (Join-Path $devDir "replay_actions.py")
-    $cliArgs += $Workflow
-}
+$cliArgs = @("--replay", $Workflow)
 foreach ($pair in $Vars) {
     $cliArgs += "--var"
     $cliArgs += $pair
 }
 $cliArgs += "--json"
 
-if ($exe) {
-    & $exe @cliArgs
-} else {
-    & python @cliArgs
-}
+& $exe @cliArgs
 exit $LASTEXITCODE

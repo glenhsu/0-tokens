@@ -6,7 +6,7 @@ English | [简体中文](#简体中文) | [繁體中文](#繁體中文)
 
 ## English
 
-**0-tokens lets an AI agent drive any desktop application on macOS and Windows through deterministic, zero-LLM-token visual workflows.** Record a GUI sequence once (F9) — clicks, typing, and IF/ELSE/WHILE/LOOP logic built on OpenCV concentric-ROI template matching — then replay it indefinitely by overriding variables only. The agent orchestrates *which* workflow runs and *with what inputs*, but never spends a vision or browser token *looking at the screen*: local OpenCV matching replaces the eye, so a 30-step desktop task costs 0 LLM tokens instead of thousands. Workflows are exposed over MCP (list / run / patch / rollback) with a CLI fallback, and runtime shortcut mapping (Cmd↔Ctrl, Spotlight↔Launchy) keeps one recording portable across operating systems.
+**0-tokens lets an AI agent drive any desktop application on macOS and Windows through deterministic, zero-LLM-token visual workflows.** Record a GUI sequence once (F9) — clicks, typing, and IF/ELSE/WHILE/LOOP logic built on OpenCV concentric-ROI template matching — then replay it indefinitely by overriding variables only. The agent orchestrates *which* workflow runs and *with what inputs*, but never spends a vision or browser token *looking at the screen*: local OpenCV matching replaces the eye, so a 30-step desktop task costs 0 LLM tokens instead of thousands. To be precise: the **replay** spends 0 vision tokens; orchestrating and debugging still consume ordinary tokens. Workflows are exposed over MCP (list / run / patch / rollback) with a CLI fallback, and runtime shortcut mapping (Cmd↔Ctrl, Spotlight↔Launchy) keeps one recording portable across operating systems.
 
 ### The core mechanism
 
@@ -35,14 +35,16 @@ The replay never calls a model. Matching is local (OpenCV), the control flow is 
 | MCP: list / run / patch / rollback | AI orchestration + governed maintenance + safety net |
 | Runtime shortcut mapping | Cmd↔Ctrl, Spotlight↔Launchy — one recording, two OSes |
 
+> Related: [guiops](https://github.com/glenhsu/guiops) — the vision-LLM counterpart, where the AI operates the GUI *with its eyes*. Together they span the GUI-automation spectrum: teach-once zero-vision replay (0-tokens) vs. see-and-act (guiops).
+
 ### Current workflows (this list grows)
 
-Shipped as worked examples: `ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢` — query an AI site by name plus a variable — and a visual step-card studio at `http://127.0.0.1:8765` for recording and editing. Any desktop app can be captured the same way; the examples are just where the library happens to be today.
+Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢` — query an AI site by name plus a variable — plus a visual step-card studio at `http://127.0.0.1:8765` for recording and editing. These JSONs are **not bundled in this repo** (they embed personal screen coordinates); to author your own, start from the minimal runnable example in [`references/action-schema.md`](references/action-schema.md). Any desktop app can be captured the same way.
 
 ### Install
 
 1. Copy this repository's contents into your Hermes skills directory as `0-tokens/`, so `SKILL.md` lands at `~/.hermes/skills/0-tokens/SKILL.md`.
-2. Install the 0-tokens engine (the application that provides `vision_engine`, `record_actions`, and the MCP server) per its own instructions.
+2. **This repo is the skill layer only.** The 0-tokens engine — the local app providing `vision_engine.py`, `record_actions.py`, `workflow_mcp_server.py`, and the Studio UI — is a separate install and is **not bundled here**; its download (GitHub Release / standalone repo, carrying the Windows `0-Tokens.exe` Portable) will be linked in this spot once published.
 3. Either mount the MCP server (`references/mcp-config-mac.yaml` on macOS, `references/mcp-config.yaml` on Windows) or use the CLI directly: `bash scripts/run_0tokens.sh --list`.
 4. On macOS, grant **Accessibility** and **Screen Recording** to your terminal / agent. Windows needs no special permission.
 
@@ -52,10 +54,11 @@ Shipped as worked examples: `ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢` �
 - **Deterministic** — the same workflow plus the same variables produce the same result; no model sampling in the execution path.
 - **Governed AI edits** — every workflow carries an `ai_edit_policy` (`human_only` / `ai_safe_patch` / `ai_full_edit`); each AI change auto-snapshots, is verified by a re-run, and can be rolled back in one call.
 - **Human data stays human** — your recordings and saved workflows are user data, never package content.
+- **Trust boundary** — workflows click and type on a real desktop. Only run workflow JSONs from trusted sources; treat them like scripts.
 
 ## 简体中文
 
-**0-tokens 让 AI agent 通过确定性的、零 LLM token 的视觉工作流，驱动 macOS 和 Windows 上的任何桌面应用。** 录制一次 GUI 序列（F9）——点击、输入、以及基于 OpenCV 同心 ROI 模板匹配的 IF/ELSE/WHILE/LOOP 逻辑——然后只覆盖变量即可无限重放。agent 编排*运行哪个工作流*、*用什么输入*，但从不花视觉或浏览器 token 去*看屏幕*：本地 OpenCV 匹配取代了眼睛，所以一个 30 步的桌面任务花费 0 个 LLM token 而不是几千个。工作流通过 MCP（list / run / patch / rollback）暴露并配有 CLI 后备，运行时快捷键映射（Cmd↔Ctrl、Spotlight↔Launchy）让一份录制跨操作系统可移植。
+**0-tokens 让 AI agent 通过确定性的、零 LLM token 的视觉工作流，驱动 macOS 和 Windows 上的任何桌面应用。** 录制一次 GUI 序列（F9）——点击、输入、以及基于 OpenCV 同心 ROI 模板匹配的 IF/ELSE/WHILE/LOOP 逻辑——然后只覆盖变量即可无限重放。agent 编排*运行哪个工作流*、*用什么输入*，但从不花视觉或浏览器 token 去*看屏幕*：本地 OpenCV 匹配取代了眼睛，所以一个 30 步的桌面任务花费 0 个 LLM token 而不是几千个。准确地说：**重放**本身花费 0 个视觉 token；编排和除错仍消耗普通 token。工作流通过 MCP（list / run / patch / rollback）暴露并配有 CLI 后备，运行时快捷键映射（Cmd↔Ctrl、Spotlight↔Launchy）让一份录制跨操作系统可移植。
 
 ### 核心机制
 
@@ -74,14 +77,16 @@ Shipped as worked examples: `ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢` �
 
 机制详见上表（OpenCV 同心 ROI 匹配、两段式全屏快搜、F9 录制→JSON 步卡、仅变量覆盖、IF/ELSE/WHILE/LOOP、MCP 治理＋回滚、跨平台快捷键映射）。
 
+> 相关项目：[guiops](https://github.com/glenhsu/guiops)——视觉 LLM 路线的对照，AI 用「眼睛」操作 GUI。两者构成 GUI 自动化光谱的两端：人教一次零视觉重播（0-tokens）与看屏即动（guiops）。
+
 ### 目前的工作流（这份清单会长大）
 
-作为实例附上的：`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`——按名字加一个变量查询 AI 网站——以及 `http://127.0.0.1:8765` 的可视步卡工作室用于录制和编辑。任何桌面应用都能用同样方式捕获；这些例子只是库今天碰巧长到的地方。
+在作者环境中录制的示范工作流：`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`——按名字加一个变量查询 AI 网站——以及 `http://127.0.0.1:8765` 的可视步卡工作室用于录制和编辑。这些 JSON **不随本仓库附带**（内嵌个人屏幕坐标）；要写自己的工作流，从 [`references/action-schema.md`](references/action-schema.md) 里的最小可跑示例起步。任何桌面应用都能用同样方式捕获。
 
 ### 安装
 
 1. 把本仓库内容拷进你的 Hermes skills 目录、命名为 `0-tokens/`，让 `SKILL.md` 落在 `~/.hermes/skills/0-tokens/SKILL.md`。
-2. 按引擎自身说明安装 0-tokens 引擎（提供 `vision_engine`、`record_actions` 和 MCP server 的应用）。
+2. **本仓库只是 skill 层。** 0-tokens 引擎——提供 `vision_engine.py`、`record_actions.py`、`workflow_mcp_server.py` 和 Studio UI 的本地应用——需要另外安装，**不随本仓库附带**；其下载（GitHub Release / 独立仓库，将附带 Windows 的 `0-Tokens.exe` Portable 版）发布后会在本处附上链接。
 3. 要么挂载 MCP server（macOS 用 `references/mcp-config-mac.yaml`、Windows 用 `references/mcp-config.yaml`），要么直接用 CLI：`bash scripts/run_0tokens.sh --list`。
 4. macOS 上给终端 / agent 授予**辅助使用**和**屏幕录制**权限。Windows 无需特殊权限。
 
@@ -91,14 +96,15 @@ Shipped as worked examples: `ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢` �
 - **确定性**——同样的工作流加同样的变量产生同样的结果；执行路径上没有模型采样。
 - **受治理的 AI 编辑**——每个工作流带 `ai_edit_policy`（`human_only` / `ai_safe_patch` / `ai_full_edit`）；每次 AI 改动自动快照、靠重跑验证、一键可回滚。
 - **人的数据归人**——你的录制和存档工作流是用户数据，绝不是包内容。
+- **信任边界**——工作流会在真实桌面上点击和输入。只执行可信来源的工作流 JSON；把它当脚本对待。
 
 ## 繁體中文
 
-**0-tokens 讓 AI agent 透過確定性的、零 LLM token 的視覺工作流，驅動 macOS 和 Windows 上的任何桌面應用。** 錄製一次 GUI 序列（F9）——點選、輸入、以及基於 OpenCV 同心 ROI 模板匹配的 IF/ELSE/WHILE/LOOP 邏輯——然後只覆蓋變數即可無限重放。agent 編排*執行哪個工作流*、*用什麼輸入*，但從不花視覺或瀏覽器 token 去*看螢幕*：本地 OpenCV 匹配取代了眼睛，所以一個 30 步的桌面任務花費 0 個 LLM token 而不是幾千個。工作流透過 MCP（list / run / patch / rollback）暴露並配有 CLI 後備，執行期快捷鍵對映（Cmd↔Ctrl、Spotlight↔Launchy）讓一份錄製跨作業系統可移植。
+**0-tokens 讓 AI agent 透過確定性的、零 LLM token 的視覺工作流，驅動 macOS 和 Windows 上的任何桌面應用。** 錄製一次 GUI 序列（F9）——點選、輸入、以及基於 OpenCV 同心 ROI 模板匹配的 IF/ELSE/WHILE/LOOP 邏輯——然後只覆蓋變數即可無限重放。agent 編排*執行哪個工作流*、*用什麼輸入*，但從不花視覺或瀏覽器 token 去*看螢幕*：本地 OpenCV 匹配取代了眼睛，所以一個 30 步的桌面任務花費 0 個 LLM token 而不是幾千個。精確地說：**重播**本身花費 0 個視覺 token；編排與除錯仍消耗一般 token。工作流透過 MCP（list / run / patch / rollback）暴露並配有 CLI 後備，執行期快捷鍵對映（Cmd↔Ctrl、Spotlight↔Launchy）讓一份錄製跨作業系統可移植。
 
 ### 核心機制
 
-視覺 LLM agent 每一步都要「看」螢幕——昂貴、慢、且不定。0-tokens 把眼睛整個從迴路裡拿掉：
+視覺 LLM agent 每一步都要「看」螢幕——昂貴、緩慢、且不確定。0-tokens 把眼睛整個從迴路裡拿掉：
 
 ```
    錄製一次（人工，F9）                隨時重播（AI，0 LLM token）
@@ -113,16 +119,18 @@ Shipped as worked examples: `ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢` �
 
 機制詳見上表（OpenCV 同心 ROI 匹配、兩段式全螢幕快搜、F9 錄製→JSON 步卡、僅變數覆蓋、IF/ELSE/WHILE/LOOP、MCP 治理＋回滾、跨平台快捷鍵對映）。
 
+> 相關專案：[guiops](https://github.com/glenhsu/guiops)——視覺 LLM 路線的對照，AI 用「眼睛」操作 GUI。兩者構成 GUI 自動化光譜的兩端：人教一次零視覺重播（0-tokens）與看螢幕即動（guiops）。
+
 ### 目前的工作流（這份清單會長大）
 
-作為例項附上的：`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`——按名字加一個變數查詢 AI 網站——以及 `http://127.0.0.1:8765` 的視覺步卡工作室用於錄製和編輯。任何桌面應用都能用同樣方式 capturing；這些例子只是庫今天碰巧長到的地方。
+在作者環境中錄製的示範工作流：`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`——按名字加一個變數查詢 AI 網站——以及 `http://127.0.0.1:8765` 的視覺步卡工作室用於錄製和編輯。這些 JSON **不隨本倉庫附帶**（內嵌個人螢幕座標）；要寫自己的工作流，從 [`references/action-schema.md`](references/action-schema.md) 裡的最小可跑範例起步。任何桌面應用都能用同樣方式擷取。
 
 ### 安裝
 
 1. 把本倉庫內容拷進你的 Hermes skills 目錄、命名為 `0-tokens/`，讓 `SKILL.md` 落在 `~/.hermes/skills/0-tokens/SKILL.md`。
-2. 按引擎自身說明安裝 0-tokens 引擎（提供 `vision_engine`、`record_actions` 和 MCP server 的應用）。
+2. **本倉庫只是 skill 層。** 0-tokens 引擎——提供 `vision_engine.py`、`record_actions.py`、`workflow_mcp_server.py` 和 Studio UI 的本機應用——需要另外安裝，**不隨本倉庫附帶**；其下載（GitHub Release / 獨立倉庫，將附帶 Windows 的 `0-Tokens.exe` Portable 版）發布後會在本處附上連結。
 3. 要麼掛載 MCP server（macOS 用 `references/mcp-config-mac.yaml`、Windows 用 `references/mcp-config.yaml`），要麼直接用 CLI：`bash scripts/run_0tokens.sh --list`。
-4. macOS 上給終端機 / agent 授予**輔助使用**和**螢幕錄製**許可權。Windows 無需特殊許可權。
+4. macOS 上給終端機 / agent 授予**輔助使用**和**螢幕錄製**權限。Windows 無需特殊權限。
 
 ### 原則
 
@@ -130,6 +138,7 @@ Shipped as worked examples: `ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢` �
 - **確定性**——同樣的工作流加同樣的變數產生同樣的結果；執行路徑上沒有模型取樣。
 - **受治理的 AI 編輯**——每個工作流帶 `ai_edit_policy`（`human_only` / `ai_safe_patch` / `ai_full_edit`）；每次 AI 改動自動快照、靠重跑驗證、一鍵可回滾。
 - **人的資料歸人**——你的錄製和存檔工作流是使用者資料，絕不是包內容。
+- **信任邊界**——工作流會在真實桌面上點擊和輸入。只執行可信來源的工作流 JSON；把它當腳本對待。
 
 ## License
 

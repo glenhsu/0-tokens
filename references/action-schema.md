@@ -28,6 +28,38 @@ Load this Level-2 reference when authoring or refactoring workflows via `update_
 - `ai_edit_policy`: `"human_only"` (default) | `"ai_safe_patch"` | `"ai_full_edit"`.
 - Variable syntax: `{{var_name}}`. Built-in runtime variables: `{{_clipboard}}` (current Windows clipboard text), `{{_loop_index}}` (1-based counter inside `while_block` / `repeat_block`).
 
+### 1.1 Minimal Runnable Example (IF branch + variable interpolation)
+
+A complete workflow you can paste into the engine's `saved_workflows/` directory and run. Snip your own `notepad_window.png` template with **F8** first — template filenames below are placeholders for templates cut from your own screen.
+
+```json
+{
+  "version": 2,
+  "name": "Example — Greet in Text Field",
+  "description": "Launch Notepad; if its window is on screen, type a greeting built from the name variable.",
+  "ai_edit_policy": "ai_full_edit",
+  "coord_space": "logical",
+  "dpi_scale": 2.0,
+  "variables": [
+    { "name": "user_name", "label": "Name", "description": "Who to greet", "default": "World", "value": "World" }
+  ],
+  "actions": [
+    { "type": "window_action", "mode": "launch_app", "target": "Notepad", "fail_if_missing": true },
+    { "type": "wait", "duration_ms": 800 },
+    { "type": "if_block", "cond_type": "image_found", "thumb": "notepad_window.png", "timeout_sec": 3, "similarity": 0.8 },
+      { "type": "type_text", "text": "Hello, {{user_name}}!", "paste": true },
+      { "type": "key_combo", "key": "enter" },
+    { "type": "else_block" },
+      { "type": "set_var", "var_name": "status", "mode": "set", "value": "window not found" },
+    { "type": "end_block" }
+  ]
+}
+```
+
+- `{{user_name}}` inside `type_text.text` is variable interpolation (syntax in Section 1).
+- `if_block` / `else_block` / `end_block` are flat-list markers; nesting depth is validated by the engine's control-flow map.
+- Run it: MCP `run_workflow(name="Example — Greet in Text Field", variables={"user_name": "Ada"})`, or CLI `bash scripts/run_0tokens.sh --workflow "Example — Greet in Text Field" --var "user_name=Ada"`.
+
 ## 2. All Supported Step Card Types (19 Types)
 
 ### Basic Input & Window Control

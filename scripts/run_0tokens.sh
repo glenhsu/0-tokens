@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 # Hermes Agent terminal helper for 0 Tokens desktop workflows on macOS (and Linux).
+#
+# Engine discovery (first match wins — the directory containing replay_actions.py):
+#   1. $ZERO_TOKENS_DIR                    — set this to your engine dir (recommended)
+#   2. ~/0-Tokens-Mac-Hermes               — default install location
+#   3. ~/Desktop/0-Tokens-Mac-Hermes
+#   4. three levels above this script      — skill installed inside the engine tree
+#
 # Usage:
 #   bash run_0tokens.sh --list
 #   bash run_0tokens.sh --studio
@@ -19,7 +26,7 @@ resolve_app_dir() {
       return 0
     fi
   done
-  echo "Error: Could not find 0-Tokens-Mac-Hermes directory. Set ZERO_TOKENS_DIR or run install_mac.sh first." >&2
+  echo "Error: 0-Tokens engine not found (no directory containing replay_actions.py). Set ZERO_TOKENS_DIR to your engine directory, e.g.: export ZERO_TOKENS_DIR=\"\$HOME/0-Tokens-Mac-Hermes\"" >&2
   exit 1
 }
 
