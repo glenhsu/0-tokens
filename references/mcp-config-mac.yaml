@@ -1,5 +1,5 @@
-# Paste this block into your macOS Hermes Agent config: ~/.hermes/config.yaml
-# (Replace YOUR_USER with your macOS username, or use the exact path printed by install_mac.sh)
+# Paste this block into your AI agent's MCP config. Examples: Hermes (~/.hermes/config.yaml), Claude Desktop (claude_desktop_config.json). macOS paths below.
+# (Replace YOUR_USER with your macOS username and the actual engine install path)
 
 mcp_servers:
   0-tokens:

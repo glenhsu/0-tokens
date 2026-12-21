@@ -33,7 +33,7 @@ Workflow JSONs drive a real desktop — they can click anywhere and type anythin
 
 ## Execution Channels (Prefer MCP When Configured)
 
-1. **MCP Server (`0-tokens`, recommended)**: Configured in `~/.hermes/config.yaml` (see `references/mcp-config-mac.yaml` for macOS or `references/mcp-config.yaml` for Windows).
+1. **MCP Server (`0-tokens`, recommended)**: mount it in your agent's MCP config (see `references/mcp-config-mac.yaml` for macOS or `references/mcp-config.yaml` for Windows; e.g. Hermes: `~/.hermes/config.yaml`, Claude Desktop: `claude_desktop_config.json`).
    - Discovery & Execution: `list_workflows`, `get_workflow`, `run_workflow`
    - Governed Maintenance: `patch_workflow`, `update_workflow_steps`
    - Version Control: `list_workflow_versions`, `rollback_workflow`
@@ -89,7 +89,7 @@ Before modifying any workflow, ALWAYS check its `ai_edit_policy` via `get_workfl
 3. If the fix fails or regresses, **immediately call `rollback_workflow(name, version_id="latest")`** (or `"pinned"` for the user's Golden stable version) and report the failure cleanly.
 
 ## macOS Pitfalls & First-Time Permissions
-- **Required macOS Permissions**: On macOS, grant **Accessibility** (輔助使用) and **Screen Recording** (螢幕錄製) in `System Settings → Privacy & Security` to Terminal / iTerm / Hermes Agent (or the `.venv` Python binary). Without these, mouse clicks or screenshots will silently fail.
+- **Required macOS Permissions**: On macOS, grant **Accessibility** (輔助使用) and **Screen Recording** (螢幕錄製) in `System Settings → Privacy & Security` to the terminal or app that runs your agent (or the engine's `.venv` Python binary). Without these, mouse clicks or screenshots will silently fail.
 - **MacBook Function Keys**: On MacBooks where F8/F9/F10 trigger media controls, hold `Fn + F8/F9/F10` (or enable *"Use F1, F2, etc. keys as standard function keys"* in Keyboard Settings).
 - **Retina Scaling**: Templates and coordinates are stored in 1:1 macOS logical points (`coord_space: "logical"`). Windows templates recorded at 1080p logical generally match macOS 1x logical UI; if UI chrome/fonts differ across OSes, re-snip the icon on macOS using **`✂️ 框選截圖`** (`F8`).
 - **Emergency Brake**: Press **`F10`** (or click **`⏹ 停止`** in the Studio UI) at any time to abort replay immediately.

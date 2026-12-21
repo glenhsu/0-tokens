@@ -1,4 +1,4 @@
-# Paste this block into your Hermes Agent config: ~/.hermes/config.yaml
+# Paste this block into your AI agent's MCP config. Examples: Hermes (~/.hermes/config.yaml), Claude Desktop (claude_desktop_config.json). Windows paths below.
 #
 # Replace <YOUR_USER> with your Windows username everywhere below.
 #

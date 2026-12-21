@@ -19,9 +19,9 @@ A portable template with the same basename **shadows** a session template. When 
 
 ## 3. Installer nesting behaviour
 
-The installer's Finder-trash step can silently fail when run headless; the subsequent `cp -R` then **nests** the new copy inside the old skill directory. Move the old skill copy OUT of `~/.hermes/skills/` yourself before installing. The installer's `python3` follows PATH — verify Python 3.10+ first.
+The installer's Finder-trash step can silently fail when run headless; the subsequent `cp -R` then **nests** the new copy inside the old skill directory. Move the old skill copy OUT of your agent's skills directory yourself before installing. The installer's `python3` follows PATH — verify Python 3.10+ first.
 
 ## 4. Reinstall / migration
 
 - `saved_workflows/*.json` + `recordings/` are **user data** living in the APP_DIR, not package content — migrate them before the installer replaces the old skill directory.
-- MCP mount via `hermes config set mcp_servers.0-tokens.*` lands in NEW sessions only; `run_0tokens.sh` CLI works immediately.
+- Agent-side MCP config changes usually land in NEW sessions only; the `run_0tokens.sh` CLI works immediately.

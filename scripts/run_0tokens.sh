@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Hermes Agent terminal helper for 0 Tokens desktop workflows on macOS (and Linux).
+# AI agent terminal helper for 0 Tokens desktop workflows on macOS (and Linux).
 #
 # Engine discovery (first match wins — the directory containing replay_actions.py):
 #   1. $ZERO_TOKENS_DIR                    — set this to your engine dir (recommended)

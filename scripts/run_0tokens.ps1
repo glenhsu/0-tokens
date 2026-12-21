@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Hermes Agent terminal helper for 0 Tokens desktop workflows (Windows).
+  AI agent terminal helper for 0 Tokens desktop workflows (Windows).
 .NOTES
   Engine discovery (first match wins):
     1. $env:ZERO_TOKENS_EXE — set this to your engine EXE (recommended)

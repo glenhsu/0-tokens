@@ -43,7 +43,7 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 
 ### Install
 
-1. Copy this repository's contents into your Hermes skills directory as `0-tokens/`, so `SKILL.md` lands at `~/.hermes/skills/0-tokens/SKILL.md`.
+1. Copy this repository's contents into your AI agent's skills directory as `0-tokens/` (Hermes: `~/.hermes/skills/`, Claude Code: `~/.claude/skills/`, others follow their own convention), so `SKILL.md` lands at `<skills-dir>/0-tokens/SKILL.md`.
 2. **This repo is the skill layer only.** The 0-tokens engine — the local app providing `vision_engine.py`, `record_actions.py`, `workflow_mcp_server.py`, and the Studio UI — is a separate install and is **not bundled here**; its download (GitHub Release / standalone repo, carrying the Windows `0-Tokens.exe` Portable) will be linked in this spot once published.
 3. Either mount the MCP server (`references/mcp-config-mac.yaml` on macOS, `references/mcp-config.yaml` on Windows) or use the CLI directly: `bash scripts/run_0tokens.sh --list`.
 4. On macOS, grant **Accessibility** and **Screen Recording** to your terminal / agent. Windows needs no special permission.
@@ -85,7 +85,7 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 
 ### 安装
 
-1. 把本仓库内容拷进你的 Hermes skills 目录、命名为 `0-tokens/`，让 `SKILL.md` 落在 `~/.hermes/skills/0-tokens/SKILL.md`。
+1. 把本仓库内容拷进你的 AI agent 的 skills 目录、命名为 `0-tokens/`（Hermes：`~/.hermes/skills/`、Claude Code：`~/.claude/skills/`、其他 agent 依各自惯例），让 `SKILL.md` 落在 `<skills-dir>/0-tokens/SKILL.md`。
 2. **本仓库只是 skill 层。** 0-tokens 引擎——提供 `vision_engine.py`、`record_actions.py`、`workflow_mcp_server.py` 和 Studio UI 的本地应用——需要另外安装，**不随本仓库附带**；其下载（GitHub Release / 独立仓库，将附带 Windows 的 `0-Tokens.exe` Portable 版）发布后会在本处附上链接。
 3. 要么挂载 MCP server（macOS 用 `references/mcp-config-mac.yaml`、Windows 用 `references/mcp-config.yaml`），要么直接用 CLI：`bash scripts/run_0tokens.sh --list`。
 4. macOS 上给终端 / agent 授予**辅助使用**和**屏幕录制**权限。Windows 无需特殊权限。
@@ -127,7 +127,7 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 
 ### 安裝
 
-1. 把本倉庫內容拷進你的 Hermes skills 目錄、命名為 `0-tokens/`，讓 `SKILL.md` 落在 `~/.hermes/skills/0-tokens/SKILL.md`。
+1. 把本倉庫內容拷進你的 AI agent 的 skills 目錄、命名為 `0-tokens/`（Hermes：`~/.hermes/skills/`、Claude Code：`~/.claude/skills/`、其他 agent 依各自慣例），讓 `SKILL.md` 落在 `<skills-dir>/0-tokens/SKILL.md`。
 2. **本倉庫只是 skill 層。** 0-tokens 引擎——提供 `vision_engine.py`、`record_actions.py`、`workflow_mcp_server.py` 和 Studio UI 的本機應用——需要另外安裝，**不隨本倉庫附帶**；其下載（GitHub Release / 獨立倉庫，將附帶 Windows 的 `0-Tokens.exe` Portable 版）發布後會在本處附上連結。
 3. 要麼掛載 MCP server（macOS 用 `references/mcp-config-mac.yaml`、Windows 用 `references/mcp-config.yaml`），要麼直接用 CLI：`bash scripts/run_0tokens.sh --list`。
 4. macOS 上給終端機 / agent 授予**輔助使用**和**螢幕錄製**權限。Windows 無需特殊權限。
