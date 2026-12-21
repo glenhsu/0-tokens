@@ -1,0 +1,56 @@
+{
+  "version": 2,
+  "name": "Example - Win+R Notepad Type",
+  "description": "鍵盤流程範例：Win+R 開啟「執行」對話框 → 貼上 notepad → Enter 啟動記事本 → 聚焦視窗 → 輸入變數文字。免模板（不需 F8 剪圖），示範 key_combo／type_text(paste)／window_action focus／變數插值 {{text}}。",
+  "ai_edit_policy": "ai_full_edit",
+  "coord_space": "logical",
+  "dpi_scale": 2,
+  "variables": [
+    {
+      "name": "text",
+      "label": "輸入文字",
+      "description": "要輸入到記事本的文字",
+      "default": "hello world",
+      "value": "hello world"
+    }
+  ],
+  "actions": [
+    {
+      "type": "key_combo",
+      "key": "r",
+      "modifiers": [
+        "win"
+      ]
+    },
+    {
+      "type": "wait",
+      "duration_ms": 600
+    },
+    {
+      "type": "type_text",
+      "text": "notepad",
+      "paste": true
+    },
+    {
+      "type": "key_combo",
+      "key": "enter"
+    },
+    {
+      "type": "wait",
+      "duration_ms": 2000
+    },
+    {
+      "type": "window_action",
+      "mode": "focus",
+      "title_contains": "記事本",
+      "fail_if_missing": false
+    },
+    {
+      "type": "type_text",
+      "text": "{{text}}",
+      "paste": true
+    }
+  ],
+  "action_count": 7,
+  "saved_at": "2026-12-21T21:27:14"
+}

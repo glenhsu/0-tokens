@@ -39,7 +39,7 @@ The replay never calls a model. Matching is local (OpenCV), the control flow is 
 
 ### Current workflows (this list grows)
 
-Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢` — query an AI site by name plus a variable — plus a visual step-card studio at `http://127.0.0.1:8765` for recording and editing. These JSONs are **not bundled in this repo** (they embed personal screen coordinates); to author your own, start from the minimal runnable example in [`references/action-schema.md`](references/action-schema.md). Any desktop app can be captured the same way.
+One worked example ships in this repo: [`examples/example_winr_notepad_type.json`](examples/example_winr_notepad_type.json) — a zero-template, keyboard-only workflow (Win+R → notepad → type a variable) that runs as-is, no F8 snipping needed. The heavier demos recorded in the author's environment (`ChatGPT 查詢`, `Gemini 查詢`, `Claude 查詢`) are **not bundled** — they embed personal screen coordinates. Author your own via the step-card studio at `http://127.0.0.1:8765`, starting from [`references/action-schema.md`](references/action-schema.md). Any desktop app can be captured the same way.
 
 ### Platform support
 
@@ -47,6 +47,8 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 |---|---|---|
 | macOS | Python engine directory (needs `python3` 3.10+) | default install `~/0-Tokens-Mac-Hermes` — the `Hermes` in the name is historical; the engine is agent-agnostic |
 | Windows | `0-Tokens.exe` Portable (no Python needed) | can also run from a Python engine directory via `ZERO_TOKENS_DIR` |
+
+> Version compatibility: skill layer **v2.1.0** ↔ engine **v2.1.0** (download from [Releases](https://github.com/glenhsu/0-tokens/releases)).
 
 ### Install
 
@@ -91,7 +93,7 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 
 ### 目前的工作流（这份清单会长大）
 
-在作者环境中录制的示范工作流：`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`——按名字加一个变量查询 AI 网站——以及 `http://127.0.0.1:8765` 的可视步卡工作室用于录制和编辑。这些 JSON **不随本仓库附带**（内嵌个人屏幕坐标）；要写自己的工作流，从 [`references/action-schema.md`](references/action-schema.md) 里的最小可跑示例起步。任何桌面应用都能用同样方式捕获。
+本仓库附带一个实测范例：[`examples/example_winr_notepad_type.json`](examples/example_winr_notepad_type.json)——纯键盘、免模板（Win+R → 记事本 → 输入变量文字），拿来就能跑。作者环境录制的重范例（`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`）**不随包附带**——内嵌个人屏幕坐标。用 `http://127.0.0.1:8765` 的步卡工作室录你自己的，从 [`references/action-schema.md`](references/action-schema.md) 起步。任何桌面应用都能用同样方式捕获。
 
 ### 平台支持
 
@@ -99,6 +101,8 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 |---|---|---|
 | macOS | Python 引擎目录（需 `python3` 3.10+） | 预设安装于 `~/0-Tokens-Mac-Hermes`——目录名里的 `Hermes` 是历史命名，引擎本身不绑 agent |
 | Windows | `0-Tokens.exe` Portable（无需 Python） | 也可经 `ZERO_TOKENS_DIR` 用 Python 引擎目录运行 |
+
+> 版本兼容：skill 层 **v2.1.0** ↔ 引擎 **v2.1.0**（见 [Releases](https://github.com/glenhsu/0-tokens/releases)）。
 
 ### 安装
 
@@ -143,7 +147,7 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 
 ### 目前的工作流（這份清單會長大）
 
-在作者環境中錄製的示範工作流：`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`——按名字加一個變數查詢 AI 網站——以及 `http://127.0.0.1:8765` 的視覺步卡工作室用於錄製和編輯。這些 JSON **不隨本倉庫附帶**（內嵌個人螢幕座標）；要寫自己的工作流，從 [`references/action-schema.md`](references/action-schema.md) 裡的最小可跑範例起步。任何桌面應用都能用同樣方式擷取。
+本倉庫附帶一個實測範例：[`examples/example_winr_notepad_type.json`](examples/example_winr_notepad_type.json)——純鍵盤、免模板（Win+R → 記事本 → 輸入變數文字），拿來就能跑。作者環境錄製的重範例（`ChatGPT 查詢`、`Gemini 查詢`、`Claude 查詢`）**不隨包附帶**——內嵌個人螢幕座標。用 `http://127.0.0.1:8765` 的步卡工作室錄你自己的，從 [`references/action-schema.md`](references/action-schema.md) 起步。任何桌面應用都能用同樣方式擷取。
 
 ### 平台支援
 
@@ -151,6 +155,8 @@ Demonstration workflows recorded in the author's environment: `ChatGPT 查詢`, 
 |---|---|---|
 | macOS | Python 引擎目錄（需 `python3` 3.10+） | 預設安裝於 `~/0-Tokens-Mac-Hermes`——目錄名裡的 `Hermes` 是歷史命名，引擎本身不綁 agent |
 | Windows | `0-Tokens.exe` Portable（無需 Python） | 也可經 `ZERO_TOKENS_DIR` 用 Python 引擎目錄執行 |
+
+> 版本相容：skill 層 **v2.1.0** ↔ 引擎 **v2.1.0**（見 [Releases](https://github.com/glenhsu/0-tokens/releases)）。
 
 ### 安裝
 

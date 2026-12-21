@@ -28,37 +28,51 @@ Load this Level-2 reference when authoring or refactoring workflows via `update_
 - `ai_edit_policy`: `"human_only"` (default) | `"ai_safe_patch"` | `"ai_full_edit"`.
 - Variable syntax: `{{var_name}}`. Built-in runtime variables: `{{_clipboard}}` (current Windows clipboard text), `{{_loop_index}}` (1-based counter inside `while_block` / `repeat_block`).
 
-### 1.1 Minimal Runnable Example (IF branch + variable interpolation)
+### 1.1 Minimal Runnable Example (zero-template — real, tested)
 
-A complete workflow you can paste into the engine's `saved_workflows/` directory and run. Snip your own `notepad_window.png` template with **F8** first — template filenames below are placeholders for templates cut from your own screen.
+[`../examples/example_winr_notepad_type.json`](../examples/example_winr_notepad_type.json) is a complete, runnable workflow that needs **no image templates** (no F8 snipping) — pure keyboard + window focus, so it works on any machine as-is:
 
 ```json
 {
   "version": 2,
-  "name": "Example — Greet in Text Field",
-  "description": "Launch Notepad; if its window is on screen, type a greeting built from the name variable.",
+  "name": "Example - Win+R Notepad Type",
+  "description": "鍵盤流程範例：Win+R 開啟「執行」對話框 → 貼上 notepad → Enter 啟動記事本 → 聚焦視窗 → 輸入變數文字。免模板（不需 F8 剪圖），示範 key_combo／type_text(paste)／window_action focus／變數插值 {{text}}。",
   "ai_edit_policy": "ai_full_edit",
   "coord_space": "logical",
-  "dpi_scale": 2.0,
+  "dpi_scale": 2,
   "variables": [
-    { "name": "user_name", "label": "Name", "description": "Who to greet", "default": "World", "value": "World" }
+    { "name": "text", "label": "輸入文字", "description": "要輸入到記事本的文字", "default": "hello world", "value": "hello world" }
   ],
   "actions": [
-    { "type": "window_action", "mode": "launch_app", "target": "Notepad", "fail_if_missing": true },
-    { "type": "wait", "duration_ms": 800 },
-    { "type": "if_block", "cond_type": "image_found", "thumb": "notepad_window.png", "timeout_sec": 3, "similarity": 0.8 },
-      { "type": "type_text", "text": "Hello, {{user_name}}!", "paste": true },
-      { "type": "key_combo", "key": "enter" },
-    { "type": "else_block" },
-      { "type": "set_var", "var_name": "status", "mode": "set", "value": "window not found" },
-    { "type": "end_block" }
+    { "type": "key_combo", "key": "r", "modifiers": ["win"] },
+    { "type": "wait", "duration_ms": 600 },
+    { "type": "type_text", "text": "notepad", "paste": true },
+    { "type": "key_combo", "key": "enter" },
+    { "type": "wait", "duration_ms": 2000 },
+    { "type": "window_action", "mode": "focus", "title_contains": "記事本", "fail_if_missing": false },
+    { "type": "type_text", "text": "{{text}}", "paste": true }
   ]
 }
 ```
 
-- `{{user_name}}` inside `type_text.text` is variable interpolation (syntax in Section 1).
-- `if_block` / `else_block` / `end_block` are flat-list markers; nesting depth is validated by the engine's control-flow map.
-- Run it: MCP `run_workflow(name="Example — Greet in Text Field", variables={"user_name": "Ada"})`, or CLI `bash scripts/run_0tokens.sh --workflow "Example — Greet in Text Field" --var "user_name=Ada"`.
+- `type_text` + `paste: true` reliably enters Unicode/CJK text via clipboard; `{{text}}` inside `type_text.text` is variable interpolation (syntax in Section 1).
+- Run it: MCP `run_workflow(name="Example - Win+R Notepad Type", variables={"text": "hello"})`, or CLI `.\scripts\run_0tokens.ps1 -Workflow "Example - Win+R Notepad Type" -Vars @("text=hello")` (Windows) / `bash scripts/run_0tokens.sh --workflow "Example - Win+R Notepad Type" --var "text=hello"` (macOS).
+
+#### Conditional logic (IF/ELSE) in a nutshell
+
+Visual-condition branching uses flat block markers, validated by the engine's control-flow map (full field reference in Section 2):
+
+```json
+[
+  { "type": "if_block", "cond_type": "image_found", "thumb": "my_button.png", "timeout_sec": 3, "similarity": 0.8 },
+    { "type": "type_text", "text": "found {{user_name}}", "paste": true },
+  { "type": "else_block" },
+    { "type": "set_var", "var_name": "status", "mode": "set", "value": "not found" },
+  { "type": "end_block" }
+]
+```
+
+`thumb` templates are cut from your own screen with **F8**.
 
 ## 2. All Supported Step Card Types (19 Types)
 
