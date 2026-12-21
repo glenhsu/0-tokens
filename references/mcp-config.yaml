@@ -1,0 +1,15 @@
+# Paste this block into your Hermes Agent config: ~/.hermes/config.yaml
+#
+# Option A (Recommended — Portable EXE, works even on Windows PCs WITHOUT Python):
+mcp_servers:
+  0-tokens:
+    command: "C:\\Users\\athing\\Desktop\\0-Tokens-Portable\\0-Tokens.exe"
+    args: ["--mcp"]
+
+# Option B (Source Python mode — if running directly from the dev repository):
+# mcp_servers:
+#   0-tokens:
+#     command: "python"
+#     args:
+#       - "-u"
+#       - "C:\\Users\\athing\\.gemini\\antigravity\\scratch\\oculix-recorder\\workflow_mcp_server.py"

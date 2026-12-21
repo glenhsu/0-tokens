@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Hermes Agent terminal helper for 0 Tokens desktop workflows on macOS (and Linux).
+# Usage:
+#   bash run_0tokens.sh --list
+#   bash run_0tokens.sh --studio
+#   bash run_0tokens.sh --workflow "Gemini 查詢" --var "query=今天台北天氣"
+
+set -euo pipefail
+
+resolve_app_dir() {
+  for cand in \
+    "${ZERO_TOKENS_DIR:-}" \
+    "$HOME/0-Tokens-Mac-Hermes" \
+    "$HOME/Desktop/0-Tokens-Mac-Hermes" \
+    "$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." 2>/dev/null && pwd || true)"
+  do
+    if [[ -n "$cand" && -f "$cand/replay_actions.py" ]]; then
+      echo "$cand"
+      return 0
+    fi
+  done
+  echo "Error: Could not find 0-Tokens-Mac-Hermes directory. Set ZERO_TOKENS_DIR or run install_mac.sh first." >&2
+  exit 1
+}
+
+APP_DIR="$(resolve_app_dir)"
+if [[ -x "$APP_DIR/.venv/bin/python" ]]; then
+  PY_BIN="$APP_DIR/.venv/bin/python"
+elif command -v python3 >/dev/null 2>&1; then
+  PY_BIN="$(command -v python3)"
+else
+  echo "Error: python3 not found." >&2
+  exit 1
+fi
+
+MODE="replay"
+WORKFLOW=""
+VARS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --list)
+      MODE="list"
+      shift
+      ;;
+    --studio)
+      MODE="studio"
+      shift
+      ;;
+    --workflow|-w)
+      WORKFLOW="$2"
+      shift 2
+      ;;
+    --var|-v)
+      VARS+=("--var" "$2")
+      shift 2
+      ;;
+    *)
+      if [[ -z "$WORKFLOW" ]]; then
+        WORKFLOW="$1"
+      fi
+      shift
+      ;;
+  esac
+done
+
+if [[ "$MODE" == "studio" ]]; then
+  nohup "$PY_BIN" "$APP_DIR/app.py" >/tmp/0tokens_studio.log 2>&1 &
+  echo '{"ok": true, "message": "0 Tokens Studio launched on http://127.0.0.1:8765"}'
+  exit 0
+fi
+
+if [[ "$MODE" == "list" ]]; then
+  "$PY_BIN" - "$APP_DIR/saved_workflows" <<'PY'
+import json, sys
+from pathlib import Path
+wf_dir = Path(sys.argv[1])
+items = []
+if wf_dir.is_dir():
+    for f in sorted(wf_dir.glob("*.json")):
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        items.append({
+            "name": d.get("name") or f.stem,
+            "filename": f.name,
+            "ai_edit_policy": d.get("ai_edit_policy") or "human_only",
+            "step_count": len(d.get("actions") or []),
+            "variables": [v.get("name", "") for v in (d.get("variables") or [])],
+        })
+print(json.dumps({"workflows": items}, ensure_ascii=False, indent=2))
+PY
+  exit 0
+fi
+
+if [[ -z "$WORKFLOW" ]]; then
+  echo "Usage: $0 --list | --studio | --workflow '<name>' [--var 'key=val']" >&2
+  exit 1
+fi
+
+exec "$PY_BIN" "$APP_DIR/replay_actions.py" "$WORKFLOW" "${VARS[@]}" --json

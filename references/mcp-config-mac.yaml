@@ -1,0 +1,9 @@
+# Paste this block into your macOS Hermes Agent config: ~/.hermes/config.yaml
+# (Replace YOUR_USER with your macOS username, or use the exact path printed by install_mac.sh)
+
+mcp_servers:
+  0-tokens:
+    command: "/Users/YOUR_USER/0-Tokens-Mac-Hermes/.venv/bin/python"
+    args:
+      - "-u"
+      - "/Users/YOUR_USER/0-Tokens-Mac-Hermes/workflow_mcp_server.py"
