@@ -48,6 +48,21 @@ Workflow JSONs drive a real desktop — they can click anywhere and type anythin
      .\scripts\run_0tokens.ps1 -List
      .\scripts\run_0tokens.ps1 -Workflow "Gemini 查詢" -Vars @("query=今天台北天氣")
      ```
+3. **Fixed Coordinate Converter (`scripts/coord_convert.py`)**:
+   - **Single Source of Truth**: all coordinates are grounded to `scripts/coord_profile.json` (generate draft via `--scan`, never guess DPI at runtime); all external measurements (OCR, `scripts/check_templates.py`, manual debugging) MUST convert through `coord_convert.py`.
+   - 4-way CLI (`--json`, `--profile <path>`): `px2logical`, `logical2px`, `logical2physical`, `physical2logical`; Preflight gate: `--check-workflow <workflow.json>` (exit `0` on match, `2` + diff JSON & conversion preview on mismatch).
+   - Grounding & calibration: `--verify X Y [X Y ...]` writes crosshair `verify.png`; `--calibrate X Y [--actual AX AY] --fix` persists drift to `origin_correction`.
+   ```bash
+   python scripts/coord_convert.py logical2physical 960 540 --json
+   python scripts/coord_convert.py --check-workflow examples/example_winr_notepad_type.json
+   ```
+
+## Coordinate System & Known Coordinates (Profile Single Source of Truth)
+- **單一事實源（Single Source of Truth）**：所有座標換算一律以 [`scripts/coord_profile.json`](scripts/coord_profile.json)（目前 `profile v1`，4K 3840×2160 / 邏輯 1920×1080 / `dpi_scale: 2.0`）為唯一依據；外部測量、模板體檢（`scripts/check_templates.py`）與除錯點位皆須經 `scripts/coord_convert.py` 轉換，禁止手算 DPI 或動態猜測。
+- **已知參考座標清單**（座標空間皆為 `coord_space: "logical"`，對應 `profile v1`）：
+  - Gemini 輸入框：`(929, 576)` — `logical` / `profile v1`
+  - Gemini 複製鈕：`(760, 890)` — `logical` / `profile v1`
+  - 降級鏈中心點：`(960, 540)` — `logical` / `profile v1`
 
 ## Cross-Platform Automatic Shortcut Mapping (macOS ⇄ Windows)
 
@@ -91,7 +106,7 @@ Before modifying any workflow, ALWAYS check its `ai_edit_policy` via `get_workfl
 ## macOS Pitfalls & First-Time Permissions
 - **Required macOS Permissions**: On macOS, grant **Accessibility** (輔助使用) and **Screen Recording** (螢幕錄製) in `System Settings → Privacy & Security` to the terminal or app that runs your agent (or the engine's `.venv` Python binary). Without these, mouse clicks or screenshots will silently fail.
 - **MacBook Function Keys**: On MacBooks where F8/F9/F10 trigger media controls, hold `Fn + F8/F9/F10` (or enable *"Use F1, F2, etc. keys as standard function keys"* in Keyboard Settings).
-- **Retina Scaling**: Templates and coordinates are stored in 1:1 macOS logical points (`coord_space: "logical"`). Windows templates recorded at 1080p logical generally match macOS 1x logical UI; if UI chrome/fonts differ across OSes, re-snip the icon on macOS using **`✂️ 框選截圖`** (`F8`).
+- **Retina / HiDPI Scaling**: Coordinates are grounded to `scripts/coord_profile.json` (`coord_space: "logical"`, see Coordinate System section above); convert all external measurements via `scripts/coord_convert.py`. If UI chrome/fonts differ across OSes, re-snip the icon using **`✂️ 框選截圖`** (`F8`).
 - **Emergency Brake**: Press **`F10`** (or click **`⏹ 停止`** in the Studio UI) at any time to abort replay immediately.
 - **Engine-level troubleshooting**: `pynput Key.insert` guards, template resolution/shadowing order, installer nesting behaviour, and reinstall/migration are engine-maintainer knowledge — see `references/troubleshooting.md`.
 
