@@ -276,10 +276,9 @@ def run_report(args) -> tuple[int, dict]:
         tpath = os.path.join(tdir, fname)
         static = ct.static_template_check(tpath) if hasattr(ct, "static_template_check") else None
         if static is None:
-            # 退路：自行以 cv2 計算 stddev 與 white_ratio
-            import cv2
+            # 退路：自行以 cv2 計算 stddev 與 white_ratio（F-1：中文路徑安全讀圖）
             import numpy as np
-            m = cv2.imread(tpath)
+            m = _imread(tpath)
             if m is None:
                 rows.append({"template": fname, "dir": tdir, "status": "SKIPPED"})
                 continue

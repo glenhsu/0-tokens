@@ -241,8 +241,17 @@ def test_08_pid_reuse_protected(tmp_path):
     ops = FakeOps([studio(100, creation="2026-12-23T10:00:00"), mcp(200)])
     # 終止前二次核驗：fresh 查詢回 CreationDate 不同 → 視為 PID 復用 → 跳過
     class ReuseOps(FakeOps):
+        """模擬 PID 復用：第一次列舉回原始 CreationDate，之後回「復用後新行程」的日期。"""
+
+        def __init__(self, procs):
+            super().__init__(procs)
+            self._calls = 0
+
         def list_engine_processes(self):
+            self._calls += 1
             base = super().list_engine_processes()
+            if self._calls <= 3:
+                return base  # death 盤點（2 次）＋目標建立（1 次）：原始；複查（第 4 次）起已復用
             out = []
             for p in base:
                 q = ew.ProcessInfo(**{**p.__dict__})
@@ -250,9 +259,10 @@ def test_08_pid_reuse_protected(tmp_path):
                     q.creation_date = "2026-12-23T23:59:00"  # 復用後新行程
                 out.append(q)
             return out
-    code, r = ew.run_once(make_args(tmp_path, fail_threshold=1), ReuseOps([studio(100), mcp(200)]), dead_http())
-    assert ops.killed == [] if hasattr(ops, "killed") else True
-    assert r["status"] in ("revive_failed",)  # 無目標可殺 → 不亂殺
+    reuse_ops = ReuseOps([studio(100), mcp(200)])
+    code, r = ew.run_once(make_args(tmp_path, fail_threshold=1), reuse_ops, dead_http())
+    assert reuse_ops.killed == [] and reuse_ops.launched == []  # F-2：PID 復用 → 不殺不啟動
+    assert r["status"] == "revive_failed"
 
 
 def test_09_cooldown_blocks_second_revive(tmp_path):
