@@ -1,7 +1,8 @@
 ﻿<#
 .SYNOPSIS
-  AI agent terminal helper for 0 Tokens desktop workflows (Windows).
+  AI agent terminal helper for 0 Tokens desktop workflows (Windows, v3.2).
 .NOTES
+  Version: v3.2 (adds Preflight coordinate gate via scripts/coord_convert.py --check-workflow before replay)
   Engine discovery (first match wins):
     EXE form (preferred on Windows):
       1. $env:ZERO_TOKENS_EXE — set this to your engine EXE (recommended)
@@ -20,7 +21,9 @@ param(
     [switch]$List,
     [string]$Workflow = "",
     [string[]]$Vars = @(),
-    [switch]$Studio
+    [switch]$Studio,
+    [string]$Profile = "",
+    [switch]$SkipPreflight
 )
 
 $ErrorActionPreference = "Stop"
@@ -53,12 +56,47 @@ function Resolve-ZeroTokensEngineDir {
     return $null
 }
 
+function Resolve-WorkflowJsonPath {
+    param(
+        [string]$NameOrPath,
+        [string]$BaseDir
+    )
+    if ($NameOrPath -and (Test-Path -LiteralPath $NameOrPath -PathType Leaf)) {
+        return (Resolve-Path -LiteralPath $NameOrPath).ProviderPath
+    }
+    $wfDir = Join-Path $BaseDir "saved_workflows"
+    if (-not (Test-Path -LiteralPath $wfDir -PathType Container)) {
+        return $null
+    }
+    $directCandidates = @(
+        (Join-Path $wfDir $NameOrPath),
+        (Join-Path $wfDir "$NameOrPath.json"),
+        (Join-Path $wfDir "$($NameOrPath -replace ' ', '_').json")
+    )
+    foreach ($cand in $directCandidates) {
+        if (Test-Path -LiteralPath $cand -PathType Leaf) {
+            return (Resolve-Path -LiteralPath $cand).ProviderPath
+        }
+    }
+    foreach ($f in (Get-ChildItem -LiteralPath $wfDir -Filter "*.json")) {
+        try {
+            $d = Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($d.name -eq $NameOrPath -or $f.BaseName -eq $NameOrPath) {
+                return $f.FullName
+            }
+        } catch {}
+    }
+    return $null
+}
+
 $exe = Resolve-ZeroTokensExe
 $engineDir = Resolve-ZeroTokensEngineDir
 if (-not $exe -and -not $engineDir) {
     Write-Error "0-Tokens engine not found. Set ZERO_TOKENS_EXE (engine EXE, e.g. C:\Users\<YOUR_USER>\Desktop\0-Tokens-Portable\0-Tokens.exe) or ZERO_TOKENS_DIR (engine directory containing replay_actions.py), or install the engine first."
     exit 1
 }
+
+$base = if ($exe) { Split-Path $exe -Parent } else { $engineDir }
 
 if ($Studio) {
     if ($exe) {
@@ -71,7 +109,6 @@ if ($Studio) {
 }
 
 if ($List) {
-    $base = if ($exe) { Split-Path $exe -Parent } else { $engineDir }
     $wfDir = Join-Path $base "saved_workflows"
     $items = @()
     if (Test-Path -LiteralPath $wfDir -PathType Container) {
@@ -98,6 +135,29 @@ if ($List) {
 if (-not $Workflow) {
     Write-Error "Please pass -List, -Studio, or -Workflow '<name>'."
     exit 1
+}
+
+# Preflight 擋關（v3.2）：重播前以 coord_convert.py --check-workflow 比對固定 profile，不一致即中止
+$coordScript = Join-Path $PSScriptRoot "coord_convert.py"
+$wfJsonPath = Resolve-WorkflowJsonPath -NameOrPath $Workflow -BaseDir $base
+if (-not $SkipPreflight -and (Test-Path -LiteralPath $coordScript -PathType Leaf) -and $wfJsonPath) {
+    $checkArgs = @($coordScript, "--check-workflow", $wfJsonPath)
+    if ($Profile) {
+        $checkArgs += "--profile"
+        $checkArgs += $Profile
+    }
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $checkOut = & python @checkArgs
+    $checkCode = $LASTEXITCODE
+    $ErrorActionPreference = $prevEap
+    if ($checkCode -ne 0) {
+        if ($checkOut) {
+            Write-Output ($checkOut -join [Environment]::NewLine)
+        }
+        [Console]::Error.WriteLine("Preflight 座標檢查未通過（exit $checkCode），已中止重播：$wfJsonPath")
+        exit $checkCode
+    }
 }
 
 $cliArgs = @()

@@ -7,3 +7,6 @@ venv/
 .history/
 recordings/
 saved_workflows/
+watchdog_state.json
+engine_watchdog_telemetry.jsonl
+*.lock

@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://0-tokens.local/schemas/action_verification.schema.json",
+  "title": "0-tokens W1 動作驗證結果契約（Action Verification Schema）",
+  "description": "統一描述目標驗證、座標驗證、前置條件與後置狀態驗證結果；uncertain 一律視為不通過並強制進入降級鏈或 ai_handoff，禁止靜默降級成無驗證點擊。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action_id",
+    "target",
+    "predicted_point",
+    "status",
+    "passed",
+    "requires_handoff",
+    "verification",
+    "ts"
+  ],
+  "properties": {
+    "action_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "動作唯一識別碼（與 policy_gate Approval Token 嚴格綁定）。"
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "role"],
+      "properties": {
+        "name": {
+          "type": ["string", "null"],
+          "description": "預期目標元素名稱（UIA Name 或視窗標題條件）。"
+        },
+        "role": {
+          "type": ["string", "null"],
+          "description": "預期目標元素角色（例如 Button、Edit、Text、Window）。"
+        }
+      }
+    },
+    "predicted_point": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["x_logical", "y_logical", "x_physical", "y_physical", "profile_version"],
+      "properties": {
+        "x_logical": { "type": "number" },
+        "y_logical": { "type": "number" },
+        "x_physical": { "type": ["integer", "null"] },
+        "y_physical": { "type": ["integer", "null"] },
+        "profile_version": { "type": ["string", "null"] }
+      },
+      "description": "由 coord_convert 換算之預期落點（logical 與 physical）；非座標驗證時可為 null。"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["verified", "rejected", "uncertain"],
+      "description": "三態驗證結果：僅 verified 可視為通過；rejected 與 uncertain 一律阻斷自動執行。"
+    },
+    "passed": {
+      "type": "boolean",
+      "description": "是否通過驗證（僅 status == verified 時為 true）。"
+    },
+    "requires_handoff": {
+      "type": "boolean",
+      "description": "是否須進入降級鏈或 ai_handoff（status != verified 時恆為 true）。"
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actual_element", "matched", "confidence", "reason", "method"],
+      "properties": {
+        "actual_element": {
+          "type": ["object", "null"],
+          "description": "實際偵測到之 UIA/視窗元素資訊（name、role、rect_physical、rect_logical、window_title、process_name）。"
+        },
+        "matched": {
+          "type": "boolean",
+          "description": "實際元素／狀態是否符合預期。"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "description": "驗證信心分數（0.0–1.0）。"
+        },
+        "reason": {
+          "type": "string",
+          "description": "判定原因說明。"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["target", "coordinate", "precondition", "postcondition"],
+          "description": "呼叫之 IActionVerifier 介面類型。"
+        }
+      }
+    },
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "驗證執行時間（UTC ISO-8601）。"
+    }
+  },
+  "examples": [
+    {
+      "action_id": "act_gemini_input_001",
+      "target": { "name": "Enter a prompt", "role": "Edit" },
+      "predicted_point": {
+        "x_logical": 929,
+        "y_logical": 576,
+        "x_physical": 1858,
+        "y_physical": 1152,
+        "profile_version": "v1"
+      },
+      "status": "verified",
+      "passed": true,
+      "requires_handoff": false,
+      "verification": {
+        "actual_element": {
+          "name": "Enter a prompt",
+          "role": "Edit",
+          "rect_physical": { "left": 1400, "top": 1100, "right": 2400, "bottom": 1220 },
+          "rect_logical": { "left": 700, "top": 550, "right": 1200, "bottom": 610 }
+        },
+        "matched": true,
+        "confidence": 1.0,
+        "reason": "實體落點與預期元素名稱及角色完全吻合",
+        "method": "coordinate"
+      },
+      "ts": "2026-12-23T11:00:00Z"
+    }
+  ]
+}
