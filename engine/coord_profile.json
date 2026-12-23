@@ -1,0 +1,13 @@
+{
+  "profile": "v1",
+  "coord_space": "logical",
+  "dpi_scale": 2.0,
+  "logical_size": [1470, 956],
+  "monitors": [
+    {
+      "id": "primary",
+      "logical_size": [1470, 956],
+      "dpi_scale": 2.0
+    }
+  ]
+}
