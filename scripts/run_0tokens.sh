@@ -44,6 +44,9 @@ MODE="replay"
 WORKFLOW=""
 VARS=()
 
+# 一次性清掃：清除歷史 preflight 殘留（含舊版字面 XXXXXX 檔名），避免二次執行撞名。
+rm -f "${TMPDIR:-/tmp}"/0tokens_coord_preflight.* 2>/dev/null || true
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --list)
@@ -115,6 +118,8 @@ COORD_PROFILE="${COORD_PROFILE:-$SCRIPT_DIR/../coord_profile.json}"
 # macOS BSD mktemp 僅在 X 為模板末尾時展開——尾綴 .json 會建成字面 XXXXXX 檔，
 # 第二次執行即撞 "File exists"。X 放尾、無後綴；preflight --out 不在乎副檔名。
 PREFLIGHT_TMP="$(mktemp "${TMPDIR:-/tmp}/0tokens_coord_preflight.XXXXXXXX")"
+# EXIT trap：任何退出路徑（提前 return、set -e 中斷、正常退出）都清掉暫存工作流。
+trap 'rm -f "$PREFLIGHT_TMP"' EXIT
 
 WF_PATH=""
 for cand in "$WORKFLOW" "$APP_DIR/saved_workflows/$WORKFLOW" "$APP_DIR/saved_workflows/$WORKFLOW.json"; do
