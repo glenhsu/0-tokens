@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://0-tokens.local/schemas/telemetry.schema.json",
+  "title": "0-tokens ai_handoff 遙測事件紀錄結構（telemetry.jsonl 單行定義）",
+  "description": "每行代表一筆不可變的 JSON 物件，以 append-only 模式寫入 telemetry.jsonl，供 M1' 救援監看與未來 M2 四段優化管線分析使用。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ts",
+    "event",
+    "workflow",
+    "step_idx",
+    "match_score",
+    "risk_level",
+    "handoff_triggered",
+    "outcome",
+    "notes"
+  ],
+  "properties": {
+    "ts": {
+      "type": "string",
+      "format": "date-time",
+      "description": "事件產生之 UTC ISO-8601 時間戳（例如 2026-12-23T05:13:23Z）。"
+    },
+    "event": {
+      "type": "string",
+      "enum": [
+        "formed",
+        "failed",
+        "rescue_attempt",
+        "rescue_ok"
+      ],
+      "description": "遙測事件類型：formed（建立救護包）、failed（偵測工作流失敗）、rescue_attempt（產出診斷/嘗試救援）、rescue_ok（救援完成驗證）。"
+    },
+    "workflow": {
+      "type": "string",
+      "minLength": 1,
+      "description": "工作流名稱（唯讀識別，不改寫原工作流 JSON）。"
+    },
+    "step_idx": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "失敗或目標步驟之 0-based 索引；無法從日誌推斷時為 null。"
+    },
+    "match_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "模板匹配分數（0.0–1.0）；非視覺步驟或日誌無紀錄時為 null。"
+    },
+    "risk_level": {
+      "type": "string",
+      "enum": [
+        "read",
+        "write",
+        "destructive"
+      ],
+      "description": "風險等級閘門：read（唯讀/導航）、write（輸入文字或快捷鍵）、destructive（含 delete/submit 等破壞性語意，僅人工禁 AI 代行）。"
+    },
+    "handoff_triggered": {
+      "type": "boolean",
+      "description": "本次事件是否觸發 ai_handoff 救護包與診斷報告流程。"
+    },
+    "outcome": {
+      "type": "string",
+      "minLength": 1,
+      "description": "本次事件結果代碼（例如 report_ready、manual_only_destructive、stale_screenshot、bundle_formed）。"
+    },
+    "notes": {
+      "type": "string",
+      "description": "補充說明（失敗模式分類、救護包路徑或診斷摘要）。"
+    }
+  }
+}
