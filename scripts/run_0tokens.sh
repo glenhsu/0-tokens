@@ -112,7 +112,9 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PREFLIGHT_SCRIPT="$SCRIPT_DIR/preflight_coord.py"
 COORD_PROFILE="${COORD_PROFILE:-$SCRIPT_DIR/../coord_profile.json}"
-PREFLIGHT_TMP="$(mktemp "${TMPDIR:-/tmp}/0tokens_coord_preflight.XXXXXX.json")"
+# macOS BSD mktemp 僅在 X 為模板末尾時展開——尾綴 .json 會建成字面 XXXXXX 檔，
+# 第二次執行即撞 "File exists"。X 放尾、無後綴；preflight --out 不在乎副檔名。
+PREFLIGHT_TMP="$(mktemp "${TMPDIR:-/tmp}/0tokens_coord_preflight.XXXXXXXX")"
 
 WF_PATH=""
 for cand in "$WORKFLOW" "$APP_DIR/saved_workflows/$WORKFLOW" "$APP_DIR/saved_workflows/$WORKFLOW.json"; do
