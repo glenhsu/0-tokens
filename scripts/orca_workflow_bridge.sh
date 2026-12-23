@@ -3,6 +3,7 @@
 # 用途：將 0-tokens 工作流包成可由 Orca orchestration worker 派單與結算的橋接命令。
 #
 # 用法：
+#   bash scripts/orca_workflow_bridge.sh --list
 #   bash scripts/orca_workflow_bridge.sh --workflow "Gemini 查詢" --var "query=今天台北天氣"
 #   bash scripts/orca_workflow_bridge.sh --workflow "既有流程" --var "a=1" --var "b=2"
 #
@@ -12,7 +13,7 @@
 set -euo pipefail
 
 orca_workflow_bridge_usage() {
-  echo 'Usage: bash scripts/orca_workflow_bridge.sh --workflow "<name>" [--var "k=v" ...]' >&2
+  echo 'Usage: bash scripts/orca_workflow_bridge.sh --list | --workflow "<name>" [--var "k=v" ...]' >&2
 }
 
 orca_workflow_bridge_utc_now() {
@@ -369,9 +370,14 @@ orca_workflow_bridge_main() {
   local runner_rc=0
   local final_rc=0
   local run_rc=0
+  local list_only=false
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
+      --list)
+        list_only=true
+        shift
+        ;;
       --workflow)
         [[ $# -ge 2 ]] || { orca_workflow_bridge_usage; return 1; }
         workflow="$2"
@@ -391,11 +397,19 @@ orca_workflow_bridge_main() {
     esac
   done
 
+  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  repo_root="$(cd "$script_dir/.." && pwd)"
+  if [[ "$list_only" == true ]]; then
+    command -v python3 >/dev/null 2>&1 || { echo "bridge error: python3 not found" >&2; return 1; }
+    python3 "$script_dir/workflow_registry.py" \
+      "$repo_root/saved_workflows" \
+      "$repo_root/logs/orca_bridge_log.jsonl" || return $?
+    return 0
+  fi
+
   [[ -n "$workflow" ]] || { orca_workflow_bridge_usage; return 1; }
   command -v python3 >/dev/null 2>&1 || { echo "bridge error: python3 not found" >&2; return 1; }
 
-  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  repo_root="$(cd "$script_dir/.." && pwd)"
   log_dir="$repo_root/logs"
   log_file="$log_dir/orca_bridge_log.jsonl"
   if ! mkdir -p "$log_dir"; then
