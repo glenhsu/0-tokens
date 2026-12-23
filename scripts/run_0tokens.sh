@@ -108,4 +108,36 @@ if [[ -z "$WORKFLOW" ]]; then
   exit 1
 fi
 
+# --- Layer 3: 派工前座標 Preflight（通過才放行引擎；不一致會自動換算或擋下） ---
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PREFLIGHT_SCRIPT="$SCRIPT_DIR/preflight_coord.py"
+COORD_PROFILE="${COORD_PROFILE:-$SCRIPT_DIR/../coord_profile.json}"
+PREFLIGHT_TMP="$(mktemp "${TMPDIR:-/tmp}/0tokens_coord_preflight.XXXXXX.json")"
+
+WF_PATH=""
+for cand in "$WORKFLOW" "$APP_DIR/saved_workflows/$WORKFLOW" "$APP_DIR/saved_workflows/$WORKFLOW.json"; do
+  if [[ -f "$cand" ]]; then
+    WF_PATH="$cand"
+    break
+  fi
+done
+if [[ -z "$WF_PATH" ]]; then
+  echo "Preflight 擋下：找不到 workflow 檔案「$WORKFLOW」，無法驗證座標系。" >&2
+  exit 2
+fi
+
+set +e
+PREFLIGHT_OUT="$("$PY_BIN" "$PREFLIGHT_SCRIPT" --workflow "$WF_PATH" --profile "$COORD_PROFILE" --out "$PREFLIGHT_TMP" 2>&1)"
+PREFLIGHT_RC=$?
+set -e
+echo "$PREFLIGHT_OUT"
+if [[ $PREFLIGHT_RC -ne 0 ]]; then
+  rm -f "$PREFLIGHT_TMP"
+  echo "Preflight 未通過，引擎未啟動。" >&2
+  exit "$PREFLIGHT_RC"
+fi
+if [[ -s "$PREFLIGHT_TMP" ]] && [[ "$PREFLIGHT_TMP" != "$WF_PATH" ]]; then
+  WORKFLOW="$PREFLIGHT_TMP"
+fi
+
 exec "$PY_BIN" "$APP_DIR/replay_actions.py" "$WORKFLOW" "${VARS[@]}" --json
