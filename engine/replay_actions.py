@@ -62,14 +62,31 @@ def _make_drift_click(
     guard: Any,
     drift_mode: str,
     log: Callable[[str], None],
+    retry_policy: Any = None,
+    sleep_fn: Callable[[float], None] | None = None,
 ) -> Callable[..., Any]:
     def _drift_click(x, y, button="left", screen=0):
         x = int(x)
         y = int(y)
+        anchor = guard._armed[2] if guard._armed is not None else None
         stable, detail = guard.verify(x, y)
         if not stable:
             if drift_mode == "block":
                 log(f"[DRIFT] ⛔ 已擋下（block 模式）：{detail}")
+                import drift_check
+
+                policy = retry_policy if retry_policy is not None else drift_check.DriftRetryPolicy()
+                sleep = time.sleep if sleep_fn is None else sleep_fn
+                attempt = 0
+                while policy.should_retry(attempt):
+                    sleep(policy.next_wait(attempt))
+                    current = drift_check.region_signature(x, y, guard.radius)
+                    if not drift_check.signatures_differ(anchor, current):
+                        stable = True
+                        break
+                    attempt += 1
+                if not stable:
+                    log(f"[DRIFT] ⛔ 自癒失敗（{policy.max_retries} 輪），跳過該 click")
             else:
                 log(f"  [DRIFT] ⚠️ {detail}（觀察模式，照常執行）")
 

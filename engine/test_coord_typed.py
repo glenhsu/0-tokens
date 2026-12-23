@@ -7,7 +7,7 @@ from types import ModuleType
 ENGINE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ENGINE_DIR))
 from coord import to_logical_typed  # noqa: E402
-from drift_check import DriftGuard, region_box, signatures_differ  # noqa: E402
+from drift_check import DriftGuard, DriftRetryPolicy, region_box, signatures_differ  # noqa: E402
 
 fails = []
 
@@ -94,6 +94,7 @@ def _make_drift_fixture(mode):
     guard._armed = (1206, 814, "STABLE")
     clicks = []
     messages = []
+    waits = []
 
     def _orig_click(x, y, button="left", screen=0):
         clicks.append((x, y, button, screen))
@@ -106,11 +107,12 @@ def _make_drift_fixture(mode):
         guard=guard,
         drift_mode=mode,
         log=messages.append,
+        sleep_fn=waits.append,
     )
-    return wrapped, guard, clicks, messages, original_signature
+    return wrapped, guard, clicks, messages, waits, original_signature
 
 
-wrapped, guard, clicks, messages, original_signature = _make_drift_fixture("block")
+wrapped, guard, clicks, messages, waits, original_signature = _make_drift_fixture("block")
 try:
     result = wrapped(1206, 814, button="left", screen=2)
 finally:
@@ -122,13 +124,70 @@ check(
     any("[DRIFT] ⛔ 已擋下（block 模式）：" in message for message in messages),
 )
 
-wrapped, guard, clicks, messages, original_signature = _make_drift_fixture("observe")
+wrapped, guard, clicks, messages, waits, original_signature = _make_drift_fixture("observe")
 try:
     result = wrapped(1206, 814, button="left", screen=2)
 finally:
     dc.region_signature = original_signature
 check("drift observe: 漂移時照常 click", result == "clicked" and clicks == [(1206, 814, "left", 2)])
 check("drift observe: 漂移時仍重新 arm", guard._armed == (1206, 814, "DRIFT"))
+
+# --- drift block 自癒（mock 簽章序列＋sleep 替身）---
+
+
+def _make_heal_fixture(signature_sequence):
+    guard = DriftGuard(enabled=True)
+    guard._armed = (1206, 814, "STABLE")
+    clicks = []
+    messages = []
+    waits = []
+    signatures = list(signature_sequence)
+
+    def _orig_click(x, y, button="left", screen=0):
+        clicks.append((x, y, button, screen))
+        return "clicked"
+
+    def _region_signature(x, y, radius=120, sct=None):
+        return signatures.pop(0) if len(signatures) > 1 else signatures[0]
+
+    original_signature = dc.region_signature
+    dc.region_signature = _region_signature
+    wrapped = replay_actions._make_drift_click(
+        _orig_click=_orig_click,
+        guard=guard,
+        drift_mode="block",
+        log=messages.append,
+        sleep_fn=waits.append,
+    )
+    return wrapped, guard, clicks, messages, waits, original_signature
+
+
+policy = DriftRetryPolicy(max_retries=3, base_wait=1.5)
+check(
+    "retry policy: next_wait 指數退避序列",
+    [policy.next_wait(attempt) for attempt in range(3)] == [1.5, 3.0, 6.0],
+)
+
+wrapped, guard, clicks, messages, waits, original_signature = _make_heal_fixture(["DRIFT", "STABLE"])
+try:
+    result = wrapped(1206, 814, button="left", screen=2)
+finally:
+    dc.region_signature = original_signature
+check("drift heal: 一次漂移後恢復并重試 click", result == "clicked" and clicks == [(1206, 814, "left", 2)])
+check("drift heal: 恢復案例只退避一輪", waits == [1.5])
+check("drift heal: 恢復後重新錨定", guard._armed == (1206, 814, "STABLE"))
+
+wrapped, guard, clicks, messages, waits, original_signature = _make_heal_fixture(["DRIFT"])
+try:
+    result = wrapped(1206, 814, button="left", screen=2)
+finally:
+    dc.region_signature = original_signature
+check("drift heal: 連續漂移三輪後跳過 click", result is None and clicks == [])
+check("drift heal: 連續漂移恰使用三次退避", waits == [1.5, 3.0, 6.0])
+check(
+    "drift heal: 記錄自癒失敗",
+    any("[DRIFT] ⛔ 自癒失敗（3 輪），跳過該 click" in message for message in messages),
+)
 
 print()
 if fails:

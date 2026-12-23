@@ -63,6 +63,20 @@ def signatures_differ(a: str, b: str) -> bool:
     return a != b
 
 
+class DriftRetryPolicy:
+    """漂移自癒的指數退避策略。"""
+
+    def __init__(self, max_retries: int = 3, base_wait: float = 1.5):
+        self.max_retries = max_retries
+        self.base_wait = base_wait
+
+    def next_wait(self, attempt: int) -> float:
+        return self.base_wait * (2 ** attempt)
+
+    def should_retry(self, attempt: int) -> bool:
+        return attempt < self.max_retries
+
+
 class DriftGuard:
     """動作序列的漂移守衛：arm 一次，每次執行前 verify。"""
 
