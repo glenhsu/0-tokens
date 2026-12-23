@@ -55,9 +55,18 @@ DEFAULT_TELEMETRY_PATH = Path("telemetry.jsonl")
 TELEMETRY_SCHEMA_PATH = _SCRIPTS_DIR / "telemetry_schema.json"
 LOW_MATCH_THRESHOLD = 0.70
 
-# 遙測合法枚舉值（與 telemetry_schema.json 對齊）
+# 遙測合法枚舉值（與 telemetry_schema.json 對齊，含 W1 擴充之 recovery_* 事件）
 VALID_TELEMETRY_EVENTS: frozenset[str] = frozenset(
-    {"formed", "failed", "rescue_attempt", "rescue_ok"}
+    {
+        "formed",
+        "failed",
+        "rescue_attempt",
+        "rescue_ok",
+        "recovery_inspected",
+        "recovery_proposed",
+        "recovery_approved",
+        "recovery_rejected",
+    }
 )
 VALID_RISK_LEVELS: frozenset[str] = frozenset({"read", "write", "destructive"})
 REQUIRED_TELEMETRY_KEYS: tuple[str, ...] = (

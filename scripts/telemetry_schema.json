@@ -28,9 +28,13 @@
         "formed",
         "failed",
         "rescue_attempt",
-        "rescue_ok"
+        "rescue_ok",
+        "recovery_inspected",
+        "recovery_proposed",
+        "recovery_approved",
+        "recovery_rejected"
       ],
-      "description": "遙測事件類型：formed（建立救護包）、failed（偵測工作流失敗）、rescue_attempt（產出診斷/嘗試救援）、rescue_ok（救援完成驗證）。"
+      "description": "遙測事件類型：formed（建立救護包）、failed（偵測工作流失敗）、rescue_attempt（產出診斷/嘗試救援）、rescue_ok（救援完成驗證）、recovery_inspected（MCP 讀取救護包）、recovery_proposed（MCP 產出候選提案，只提案不執行）、recovery_approved（人工核准提案）、recovery_rejected（駁回提案）。"
     },
     "workflow": {
       "type": "string",
