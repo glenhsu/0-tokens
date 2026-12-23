@@ -19,6 +19,21 @@ Crop = Tuple[float, float, float, float]
 Size = Tuple[float, float]
 
 
+def scale_drift(observed: float, model_believed_w: float, actual_w: float) -> dict:
+    """Skydive 式縮放誤差檢測（2026-12-14 教訓工具化）。
+
+    模型以為圖寬 model_believed_w、實際寬 actual_w 時，
+    回報偏移比與修正後座標（1568/2048≈0.77，偏 23% toward top-left）。
+    """
+    ratio = actual_w / model_believed_w
+    return {
+        "ratio": round(ratio, 4),
+        "drift_pct": round((1 - ratio) * 100, 1),
+        "corrected": round(observed / ratio, 1) if ratio else observed,
+        "direction": "toward top-left" if ratio < 1 else "toward bottom-right",
+    }
+
+
 def _is_number(value: Any) -> bool:
     return (
         not isinstance(value, bool)
