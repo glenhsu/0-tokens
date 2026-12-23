@@ -125,6 +125,24 @@ def to_logical(
     return (x_value + left) / RETINA_SCALE, (y_value + top) / RETINA_SCALE, None
 
 
+def to_logical_typed(
+    x: Any,
+    y: Any,
+    mode: Mode = "auto",
+    crop: Optional[Crop] = None,
+) -> dict:
+    """轉 logical 並回傳帶 space 標籤的座標（DeskDive grounder 合約）。
+
+    space 標籤跟著座標走——座標與其座標系永不分離，
+    下游（引擎/preflight/日誌）可憑 space 欄位做二次驗證。
+    回傳：{"x": float, "y": float, "space": "logical", "warn": ...}
+    幻覺座標（超出所有已知系統）時 space 為 "unknown"。
+    """
+    lx, ly, warn = to_logical(x, y, mode, crop)
+    space = "logical" if warn is None or "幻覺" not in warn else "unknown"
+    return {"x": lx, "y": ly, "space": space, "warn": warn}
+
+
 def from_logical(
     lx: Any,
     ly: Any,
