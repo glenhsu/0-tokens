@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 """space 標籤＋漂移檢查驗收（DeskDive 移植）——純邏輯層，不需截屏依賴。"""
+import io
+import json
+import tempfile
+from contextlib import redirect_stdout
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -7,7 +11,14 @@ from types import ModuleType
 ENGINE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ENGINE_DIR))
 from coord import to_logical_typed  # noqa: E402
-from drift_check import DriftGuard, DriftRetryPolicy, region_box, signatures_differ  # noqa: E402
+from drift_analytics import analyze, recommend  # noqa: E402
+from drift_check import (  # noqa: E402
+    DriftGuard,
+    DriftRetryPolicy,
+    record_drift_event,
+    region_box,
+    signatures_differ,
+)
 
 fails = []
 
@@ -47,15 +58,16 @@ ok, detail = guard.verify(1206, 814)
 dc.region_signature = orig
 check("guard: 簽章相同=穩定", ok and "stable" in detail)
 
-guard2 = DriftGuard(enabled=True)
-orig = dc.region_signature
-dc.region_signature = lambda x, y, radius=120, sct=None: "AAA"
-guard2.arm(1206, 814)
-dc.region_signature = lambda x, y, radius=120, sct=None: "BBB"
-ok, detail = guard2.verify(1206, 814)
-dc.region_signature = orig
-check("guard: 簽章改變=漂移", (not ok) and "drift" in detail)
-check("guard: 漂移後重新 arm", guard2._armed[2] == "BBB")
+with tempfile.TemporaryDirectory(prefix="guard-drift-events-") as guard_tmp:
+    guard2 = DriftGuard(enabled=True, event_path=Path(guard_tmp) / "drift_events.jsonl")
+    orig = dc.region_signature
+    dc.region_signature = lambda x, y, radius=120, sct=None: "AAA"
+    guard2.arm(1206, 814)
+    dc.region_signature = lambda x, y, radius=120, sct=None: "BBB"
+    ok, detail = guard2.verify(1206, 814)
+    dc.region_signature = orig
+    check("guard: 簽章改變=漂移", (not ok) and "drift" in detail)
+    check("guard: 漂移後重新 arm", guard2._armed[2] == "BBB")
 
 guard3 = DriftGuard(enabled=False)
 guard3.arm(1, 1)
@@ -66,7 +78,141 @@ check("guard: disabled 直通", ok and detail == "disabled")
 check("differ: 相同=否", not signatures_differ("A", "A"))
 check("differ: 不同=是", signatures_differ("A", "B"))
 
+# --- 漂移事件落地（使用暫檔，避免污染 repo logs）---
+with tempfile.TemporaryDirectory(prefix="drift-events-") as event_tmp:
+    event_path = Path(event_tmp) / "drift_events.jsonl"
+    observe_guard = DriftGuard(enabled=True, drift_mode="observe", event_path=event_path)
+    observe_guard._armed = (1, 1, "AAA")
+    drift_original = dc.region_signature
+    dc.region_signature = lambda x, y, radius=120, sct=None: "BBB"
+    try:
+        observe_guard.verify(1, 1, workflow="wf-observe", step_index=3)
+    finally:
+        dc.region_signature = drift_original
+    block_guard = DriftGuard(enabled=True, drift_mode="block", event_path=event_path)
+    block_guard._armed = (1, 1, "AAA")
+    drift_original = dc.region_signature
+    dc.region_signature = lambda x, y, radius=120, sct=None: "BBB"
+    try:
+        block_guard.verify(1, 1, workflow="wf-block", step_index=5)
+    finally:
+        dc.region_signature = drift_original
+    record_drift_event(
+        mode="block",
+        action="retried",
+        detail="retry recovered",
+        workflow="wf-retry",
+        step_index=7,
+        path=event_path,
+    )
+    logged = [json.loads(line) for line in event_path.read_text(encoding="utf-8").splitlines()]
+    check(
+        "drift event: observe/block/retried 動作與 metadata 落地",
+        [item["action"] for item in logged] == ["logged", "blocked", "retried"]
+        and [item["workflow"] for item in logged] == ["wf-observe", "wf-block", "wf-retry"]
+        and [item["step_index"] for item in logged] == [3, 5, 7]
+        and set(logged[0]) == {"ts", "mode", "workflow", "step_index", "detail", "action"},
+    )
+
+    blocked_path = Path(event_tmp) / "not-a-directory"
+    blocked_path.mkdir()
+    blocked_output = io.StringIO()
+    try:
+        with redirect_stdout(blocked_output):
+            record_drift_event(
+                mode="observe",
+                action="logged",
+                detail="write failure",
+                path=blocked_path,
+            )
+        write_failure_safe = True
+    except Exception:
+        write_failure_safe = False
+    check(
+        "drift event: 寫入失敗不中斷主流程並降級 stdout",
+        write_failure_safe and "write failure" in blocked_output.getvalue(),
+    )
+
+# --- drift analytics ---
+with tempfile.TemporaryDirectory(prefix="drift-analytics-") as analytics_tmp:
+    analytics_path = Path(analytics_tmp) / "drift_events.jsonl"
+    analytics_path.write_text(
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "ts": "2026-12-24T10:00:00+08:00",
+                        "mode": "observe",
+                        "workflow": "a",
+                        "step_index": 1,
+                        "detail": "logged",
+                        "action": "logged",
+                    }
+                ),
+                json.dumps(
+                    {
+                        "ts": "2026-12-24T10:01:00+08:00",
+                        "mode": "block",
+                        "workflow": "a",
+                        "step_index": 2,
+                        "detail": "blocked",
+                        "action": "blocked",
+                    }
+                ),
+                json.dumps(
+                    {
+                        "ts": "2026-12-24T10:02:00Z",
+                        "mode": "block",
+                        "workflow": "a",
+                        "step_index": 3,
+                        "detail": "retried",
+                        "action": "retried",
+                    }
+                ),
+                json.dumps(
+                    {
+                        "ts": "2026-12-24T10:02:30Z",
+                        "mode": "block",
+                        "workflow": "a",
+                        "step_index": 4,
+                        "detail": "blocked",
+                        "action": "blocked",
+                    }
+                ),
+                "{bad json",
+                json.dumps(["not", "an", "event"]),
+                json.dumps({"mode": "block", "action": "unknown"}),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    stats = analyze(analytics_path)
+    check(
+        "analytics: 統計 mode/action、blocked 比例與時間跨度",
+        stats["total_events"] == 4
+        and stats["mode_counts"] == {"observe": 1, "block": 3}
+        and stats["action_counts"] == {"logged": 1, "blocked": 2, "retried": 1}
+        and stats["false_positive_rate"] == 0.5
+        and stats["time_span_seconds"] == 28950.0,
+    )
+    check(
+        "analytics: recommend 三分支",
+        recommend({"total_events": 19, "action_counts": {"blocked": 19}}) == "數據不足，繼續觀察"
+        and recommend({"total_events": 20, "action_counts": {"blocked": 3}}) == "誤報偏高，保持 observe"
+        and recommend({"total_events": 20, "action_counts": {"blocked": 2}}) == "可考慮 DRIFT_MODE=block",
+    )
+    missing_stats = analyze(Path(analytics_tmp) / "missing.jsonl")
+    check(
+        "analytics: 檔案不存在回傳零值且不炸",
+        missing_stats["total_events"] == 0
+        and missing_stats["false_positive_rate"] == 0.0
+        and recommend(missing_stats) == "數據不足，繼續觀察",
+    )
+
 # --- DRIFT_MODE hook（mock _orig_click＋region_signature）---
+event_tmp_dir = tempfile.TemporaryDirectory(prefix="drift-hook-events-")
+dc.DRIFT_EVENT_PATH = Path(event_tmp_dir.name) / "drift_events.jsonl"
 pynput_stub = ModuleType("pynput")
 pynput_keyboard_stub = ModuleType("pynput.keyboard")
 sys.modules.setdefault("pynput", pynput_stub)

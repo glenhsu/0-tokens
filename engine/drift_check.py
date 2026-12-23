@@ -8,15 +8,18 @@
 - arm(x, y)：記住點擊點周圍簽章（動作序列開始／上一次穩定時）
 - verify(x, y)：重取簽章比對——不同＝漂移
 
-v1 為觀察模式：只回報不擋關（誤報率數據收集後再開硬擋）。
+v1 為觀察模式；observe/block 模式皆將實際漂移事件附加到 JSONL，供誤報統計。
 用法（CLI）：python3 drift_check.py probe 1206 814 [--radius 120]
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
+import os
+from pathlib import Path
 from typing import Optional, Tuple
 
 try:
@@ -31,6 +34,7 @@ except ImportError:  # 引擎外的純邏輯測試環境
 DEFAULT_RADIUS = 120
 # 下採樣後每邊像素數（固定，讓簽章與 radius 無關地可比）
 DOWNSAMPLE = 32
+DRIFT_EVENT_PATH = Path("logs/drift_events.jsonl")
 
 
 def region_box(x: int, y: int, radius: int = DEFAULT_RADIUS) -> Tuple[int, int, int, int]:
@@ -63,6 +67,45 @@ def signatures_differ(a: str, b: str) -> bool:
     return a != b
 
 
+def record_drift_event(
+    mode: str,
+    action: str,
+    detail: str,
+    workflow: Optional[str] = None,
+    step_index: Optional[int] = None,
+    path: Optional[Path] = None,
+) -> None:
+    """把一次漂移判定附加到 JSONL；寫入失敗只降級到 stdout。"""
+    try:
+        normalized_step: Optional[int]
+        try:
+            normalized_step = int(step_index) if step_index is not None else None
+        except (TypeError, ValueError):
+            normalized_step = None
+        event = {
+            "ts": dt.datetime.now().astimezone().isoformat(),
+            "mode": mode if mode in {"observe", "block"} else "observe",
+            "workflow": "" if workflow is None else str(workflow),
+            "step_index": normalized_step,
+            "detail": str(detail),
+            "action": action,
+        }
+        line = json.dumps(event, ensure_ascii=False, separators=(",", ":"))
+    except Exception:
+        return
+
+    event_path = Path(path) if path is not None else DRIFT_EVENT_PATH
+    try:
+        event_path.parent.mkdir(parents=True, exist_ok=True)
+        with event_path.open("a", encoding="utf-8") as stream:
+            stream.write(line + "\n")
+    except Exception:
+        try:
+            print(line)
+        except Exception:
+            pass
+
+
 class DriftRetryPolicy:
     """漂移自癒的指數退避策略。"""
 
@@ -80,9 +123,21 @@ class DriftRetryPolicy:
 class DriftGuard:
     """動作序列的漂移守衛：arm 一次，每次執行前 verify。"""
 
-    def __init__(self, radius: int = DEFAULT_RADIUS, enabled: bool = True):
+    def __init__(
+        self,
+        radius: int = DEFAULT_RADIUS,
+        enabled: bool = True,
+        drift_mode: Optional[str] = None,
+        workflow: Optional[str] = None,
+        step_index: Optional[int] = None,
+        event_path: Optional[Path] = None,
+    ):
         self.radius = radius
         self.enabled = enabled
+        self.drift_mode = drift_mode or os.environ.get("DRIFT_MODE", "observe")
+        self.workflow = workflow
+        self.step_index = step_index
+        self.event_path = event_path
         self._armed: Optional[Tuple[int, int, str]] = None
         self.events: list = []
 
@@ -92,7 +147,15 @@ class DriftGuard:
         sig = region_signature(x, y, self.radius)
         self._armed = (x, y, sig)
 
-    def verify(self, x: int, y: int) -> Tuple[bool, str]:
+    def verify(
+        self,
+        x: int,
+        y: int,
+        workflow: Optional[str] = None,
+        step_index: Optional[int] = None,
+        mode: Optional[str] = None,
+        event_path: Optional[Path] = None,
+    ) -> Tuple[bool, str]:
         """回傳 (穩定?, 說明)。比對 arm 時的簽章。"""
         if not self.enabled:
             return True, "disabled"
@@ -107,6 +170,15 @@ class DriftGuard:
             else f"stable: ({x},{y})"
         )
         self.events.append({"x": x, "y": y, "drift": drift, "detail": detail})
+        if drift:
+            record_drift_event(
+                mode=mode or self.drift_mode,
+                action="blocked" if (mode or self.drift_mode) == "block" else "logged",
+                detail=detail,
+                workflow=self.workflow if workflow is None else workflow,
+                step_index=self.step_index if step_index is None else step_index,
+                path=self.event_path if event_path is None else event_path,
+            )
         # 漂移後以現況重新 arm（避免永久失準）
         self._armed = (x, y, after)
         return (not drift), detail
