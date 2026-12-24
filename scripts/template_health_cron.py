@@ -188,6 +188,7 @@ def build_reverse_index(engine_dir: str) -> tuple[dict, list[dict]]:
         except Exception:
             continue
         wf_name = wf.get("name") or os.path.splitext(name)[0]
+        source_session = wf.get("source_session") or ""
         for i, a in enumerate(wf.get("actions", [])):
             for key in ("thumb", "template_path"):
                 t = a.get(key)
@@ -195,13 +196,55 @@ def build_reverse_index(engine_dir: str) -> tuple[dict, list[dict]]:
                     continue
                 base = os.path.basename(str(t))
                 index.setdefault(base, []).append(f"{wf_name}#step{i}")
-                if base not in known_files:
-                    missing.append({"template": base, "workflow": wf_name,
-                                    "step_idx": i, "field": key})
-            for alt in a.get("alt_templates", []) or []:
+                m = _check_ref(str(t), engine_dir, known_files, source_session)
+                if m:
+                    m.update({"template": base, "workflow": wf_name, "step_idx": i,
+                              "field": key, "alt_index": None,
+                              "workflow_file": name, "raw_ref": str(t)})
+                    missing.append(m)
+            for j, alt in enumerate(a.get("alt_templates", []) or []):
                 base = os.path.basename(str(alt))
                 index.setdefault(base, []).append(f"{wf_name}#step{i}(alt)")
+                m = _check_ref(str(alt), engine_dir, known_files, source_session)
+                if m:
+                    m.update({"template": base, "workflow": wf_name, "step_idx": i,
+                              "field": "alt_templates", "alt_index": j,
+                              "workflow_file": name, "raw_ref": str(alt)})
+                    missing.append(m)
     return index, missing
+
+
+def _check_ref(ref: str, engine_dir: str, known_files: set[str],
+               source_session: str) -> dict | None:
+    """斷鏈判定（對齊 engine/replay_actions.py resolve_single_template，P2-HR-2）。
+
+    顯式路徑（含分隔符）→ 驗實體存在，not isfile 即斷鏈（即使他目錄有同名——防 shadowing）；
+    裸檔名 → templates/ 或 recordings/<source_session>/templates/ 或 session_*/sess_*/templates/ 可解析者 OK。
+    """
+    s = ref  # 保留原字串（POSIX 測試環境下 replace 反斜線會毀掉合法路徑）
+    if "/" in s or "\\" in s:
+        resolved = s if os.path.isabs(s) or (len(s) > 1 and s[1] == ":") else os.path.join(engine_dir, s)
+        if len(s) > 1 and s[1] == ":" and not os.path.isabs(resolved):
+            resolved = s  # Windows 風格絕對路徑在 POSIX 測試環境無法驗實體 → 走原字串
+        if os.path.isfile(resolved) and os.path.getsize(resolved) > 0:
+            return None
+        return {"reason": "explicit_path_not_found"}
+        if os.path.isfile(resolved) and os.path.getsize(resolved) > 0:
+            return None
+        return {"reason": "explicit_path_not_found"}
+    # 裸檔名
+    cand = [os.path.join(engine_dir, "templates", s)]
+    if source_session:
+        cand.append(os.path.join(engine_dir, "recordings", source_session, "templates", s))
+    for d in scan_template_dirs(engine_dir, []):
+        cand.append(os.path.join(d, s))
+    for c in cand:
+        if os.path.isfile(c) and os.path.getsize(c) > 0:
+            return None
+    if base_ok := (s in known_files):
+        # 同名檔存在但裸檔名無法被引擎自動解析路徑（僅 sess_* 目錄）→ 標記
+        return {"reason": "unresolved_basename"}
+    return {"reason": "explicit_path_not_found"}
 
 
 def engine_death_summary(telemetry_path: str) -> str | None:
