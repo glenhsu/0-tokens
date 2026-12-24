@@ -10,3 +10,10 @@ saved_workflows/
 watchdog_state.json
 engine_watchdog_telemetry.jsonl
 *.lock
+crash_probe_state.json
+crash_diagnosis/
+backups/
+ref_fixer_proposal*.json
+ref_fixer_proposal*.md
+ref_fixer_apply*.json
+apply_result.json
