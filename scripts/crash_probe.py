@@ -75,13 +75,18 @@ def _to_int(s: Any) -> int | None:
 
 
 def norm_exc(code: Any) -> str | None:
+    """正規化例外碼；無前綴數字串預設十六進位（NTSTATUS/WER 慣例——
+    否則 80000003 會被當十進位轉成 0x04c4b403 的錯誤簽章）。"""
     if code is None:
         return None
     s = str(code).strip()
     try:
-        v = int(s, 16) if s.lower().startswith("0x") else int(s, 0)
+        v = int(s, 16)
     except ValueError:
-        return None
+        try:
+            v = int(s, 0)
+        except ValueError:
+            return None
     return f"0x{v & 0xFFFFFFFF:08x}"
 
 
